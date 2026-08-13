@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>御獸紀元：靈獸契約</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10141f;color:#fff;font-family:"Microsoft JhengHei",sans-serif;display:flex;justify-content:center;min-height:100vh}
+#app{width:min(100vw,980px);min-height:100vh;background:#182235;overflow:hidden}
+.screen{display:none;min-height:100vh}.screen.active{display:block}
+button{font:inherit;color:#fff;background:#263a59;border:2px solid #5576a5;border-radius:8px;padding:12px 16px;cursor:pointer;image-rendering:pixelated}
+button:hover{background:#355277}.title{font-size:42px;text-align:center;padding-top:12vh;text-shadow:4px 4px #000}
+.subtitle{text-align:center;color:#9fd8ff;margin:12px 0 35px;font-size:18px}
+.menu{display:flex;flex-direction:column;gap:14px;width:280px;margin:auto}.menu button{font-size:20px}
+.topbar{height:62px;background:#111a2a;border-bottom:3px solid #42618b;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.game{display:grid;grid-template-columns:1fr 300px;height:calc(100vh - 62px)}
+#world{position:relative;background:#294f32;overflow:hidden;touch-action:none}
+#map{position:absolute;inset:0;image-rendering:pixelated;background-color:#397044;
+background-image:
+linear-gradient(45deg,rgba(255,255,255,.03) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.03) 75%),
+linear-gradient(45deg,rgba(0,0,0,.03) 25%,transparent 25%,transparent 75%,rgba(0,0,0,.03) 75%);
+background-size:32px 32px;background-position:0 0,16px 16px}
+.tile{position:absolute;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:22px;user-select:none}
+.tree{font-size:27px}.water{background:#368bb0;border-radius:4px}.path{background:#a17b4d;border-radius:3px}.house{font-size:31px}.bossgate{font-size:30px}.bossCastle{position:absolute;z-index:8;width:256px;height:128px;pointer-events:none}
+.bossCastle .bcBack{position:absolute;left:16px;right:16px;top:18px;bottom:0;background:linear-gradient(#59657d,#30394d);border:5px solid #151b28;box-shadow:0 7px 0 #111}.bossCastle .bcTower{position:absolute;top:0;width:58px;height:110px;background:linear-gradient(#68758e,#343d52);border:5px solid #151b28}.bossCastle .bcTower.left{left:0}.bossCastle .bcTower.right{right:0}.bossCastle .bcCrown{position:absolute;left:72px;top:0;width:112px;height:58px;background:#20283a;border:5px solid #151b28;clip-path:polygon(0 100%,0 20%,15% 45%,30% 10%,50% 45%,70% 10%,85% 45%,100% 20%,100% 100%)}.bossCastle .bcDoor{position:absolute;left:103px;bottom:0;width:80px;height:62px;background:#161c2a;border:5px solid #0d111a;border-radius:25px 25px 0 0}.bossCastle .bcEye{position:absolute;left:111px;top:24px;font-size:30px;filter:drop-shadow(2px 2px #000)}.bossCastle .bcTitle{position:absolute;left:38px;right:38px;top:-36px;text-align:center;font-size:20px;font-weight:900;color:#ffd85a;text-shadow:3px 3px #111;white-space:nowrap}.bossCastle .bcSub{position:absolute;left:30px;right:30px;bottom:-28px;text-align:center;font-size:13px;color:#fff;background:#101624;border:2px solid #647b9f;padding:3px;border-radius:5px;white-space:nowrap}
+#player{position:absolute;width:30px;height:34px;display:flex;align-items:center;justify-content:center;font-size:27px;z-index:5;filter:drop-shadow(2px 3px 0 #111)}
+#creatures{position:absolute;inset:0;pointer-events:none;z-index:4}.wild{position:absolute;font-size:25px;filter:drop-shadow(2px 2px #111)}
+.panel{background:#111a2a;padding:12px;overflow:auto}.panel h3{margin:7px 0;color:#9fd8ff}.info{background:#1d2b42;border:1px solid #3f5c83;padding:9px;border-radius:8px;margin-bottom:10px}
+.party{display:grid;grid-template-columns:1fr;gap:7px}.mon{background:#1c2b40;padding:7px;border:1px solid #3f5c83;border-radius:7px;display:flex;gap:8px;align-items:center}.mon.dead{opacity:.45}.mon .icon{font-size:28px}.hp{height:7px;background:#45272c;border-radius:5px;overflow:hidden}.hp i{display:block;height:100%;background:#61c66b}.xp{height:5px;background:#2c3550;margin-top:3px}.xp i{display:block;height:100%;background:#7d8cff}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}.controls button{padding:9px 4px}
+#dialog{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(9,14,25,.94);border:3px solid #6686b2;border-radius:10px;padding:12px;z-index:20;display:none}
+#dialog.show{display:block}.dtitle{color:#ffd76a;font-weight:bold}.small{font-size:13px;color:#b9c6d8}
+#battle{background:#101a2b;position:absolute;inset:0;z-index:30;display:none;padding:15px}.battleTop{display:flex;justify-content:space-between;gap:10px}.battleCard{flex:1;background:#1b2940;border:2px solid #4c6c97;border-radius:10px;padding:10px}.sprite{text-align:center;font-size:80px;height:110px;display:flex;align-items:center;justify-content:center}.battleLog{background:#0b111d;border:1px solid #3d5474;min-height:70px;padding:8px;margin:10px 0;border-radius:7px}.battleBtns{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.battleBtns button{font-size:18px}
+#dex{position:absolute;inset:0;background:#101a2b;z-index:25;display:none;padding:15px;overflow:auto}.dexgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.dexitem{background:#1d2b42;padding:9px;border-radius:8px;border:1px solid #405d84}.dexitem.lock{opacity:.45}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.7);z-index:40;display:none;align-items:center;justify-content:center;padding:20px}.modal.show{display:flex}.modalbox{background:#17243a;border:3px solid #6281ab;border-radius:12px;padding:18px;max-width:500px;width:100%;max-height:85vh;overflow:auto}
+@media(max-width:720px){.game{grid-template-columns:1fr;height:calc(100vh - 62px)}.panel{position:absolute;bottom:0;left:0;right:0;height:39%;z-index:10;background:rgba(17,26,42,.97)}#world{height:61vh}.title{font-size:34px}.sprite{font-size:64px}}
+
+#followers{position:absolute;inset:0;pointer-events:none;z-index:4}
+.follower{position:absolute;font-size:23px;filter:drop-shadow(2px 2px 0 #111);transition:left .12s linear,top .12s linear}
+.shop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.shop-item{background:#1d2b42;border:1px solid #46658f;border-radius:8px;padding:10px}
+.price{color:#ffd76a}.owned{color:#8de49a}
+
+.moveGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.moveBtn{min-height:58px;text-align:left;padding:9px 11px}
+.moveBtn b{display:block}.moveBtn small{opacity:.8}
+
+.moveBtn.element-fire{border-color:#e85b5b}.moveBtn.element-water{border-color:#4e9bd6}
+.moveBtn.element-wood{border-color:#59b36b}.moveBtn.element-thunder{border-color:#e1c34f}
+.moveBtn.element-ice{border-color:#79c9df}.moveBtn.element-rock{border-color:#9a7b5b}
+.moveBtn.element-wind{border-color:#9ac6a5}.moveBtn.element-dark{border-color:#8067a8}
+.moveBtn.element-light{border-color:#e6d98a}.moveBtn.element-dragon{border-color:#d98a55}
+.moveBtn.element-neutral{border-color:#9aa4b2}
+.elementDot{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.dot-fire{background:#e85b5b}.dot-water{background:#4e9bd6}.dot-wood{background:#59b36b}
+.dot-thunder{background:#e1c34f}.dot-ice{background:#79c9df}.dot-rock{background:#9a7b5b}
+.dot-wind{background:#9ac6a5}.dot-dark{background:#8067a8}.dot-light{background:#e6d98a}
+.dot-dragon{background:#d98a55}.dot-neutral{background:#9aa4b2}
+.modalbox{max-width:700px}\n
+.typeArrow{font-size:18px;font-weight:900;margin-left:5px}
+.typeUp{color:#ff3b3b;text-shadow:0 1px 0 #111}
+.typeDown{color:#43d17a;text-shadow:0 1px 0 #111}
+.typeNeutral{color:#d8d8d8}
+
+.moveBtn.element-fire{background:#b83d3d!important;color:#fff}
+.moveBtn.element-water{background:#327fbd!important;color:#fff}
+.moveBtn.element-wood{background:#3d9655!important;color:#fff}
+.moveBtn.element-thunder{background:#c5a82f!important;color:#111}
+.moveBtn.element-ice{background:#58a9c2!important;color:#fff}
+.moveBtn.element-rock{background:#806247!important;color:#fff}
+.moveBtn.element-wind{background:#6da37b!important;color:#fff}
+.moveBtn.element-dark{background:#624d88!important;color:#fff}
+.moveBtn.element-light{background:#c7b75d!important;color:#111}
+.moveBtn.element-dragon{background:#bd6c38!important;color:#fff}
+.moveBtn.element-neutral{background:#69727d!important;color:#fff}
+
+.moveBtn.element-fire{background:#c94b4b!important;color:#fff}
+.moveBtn.element-water{background:#368bd0!important;color:#fff}
+.moveBtn.element-wood{background:#4da85f!important;color:#fff}
+.moveBtn.element-thunder{background:#d8bd3f!important;color:#111}
+.moveBtn.element-ice{background:#67bfd8!important;color:#fff}
+.moveBtn.element-rock{background:#8a694d!important;color:#fff}
+.moveBtn.element-wind{background:#75ad82!important;color:#fff}
+.moveBtn.element-dark{background:#6f58a0!important;color:#fff}
+.moveBtn.element-light{background:#d8c86a!important;color:#111}
+.moveBtn.element-dragon{background:#c9763e!important;color:#fff}
+.moveBtn.element-neutral{background:#747d88!important;color:#fff}
+
+.helpBtn{position:fixed;right:14px;top:12px;z-index:9999;padding:8px 13px;border-radius:10px;border:2px solid #fff;background:#222;color:#fff;font-weight:700;cursor:pointer;box-shadow:0 3px 8px #0008}
+.helpSection{margin:12px 0;padding:12px;border-radius:12px;background:#ffffff12}
+.typeRow{display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:700}
+.typeColor{width:24px;height:24px;border-radius:5px;display:inline-block;border:2px solid #fff8}
+.arrowUp{color:#ff3333;font-size:22px;font-weight:900}.arrowDown{color:#45d878;font-size:22px;font-weight:900}
+
+.startBtns{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;margin:28px auto 0}
+.startBtns button{width:220px;min-height:48px;font-size:18px}
+
+#attackEffectLayer{position:fixed;inset:0;pointer-events:none;z-index:10000;overflow:hidden}
+.attackEffect{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font-size:90px;animation:attackPop .7s ease-out forwards;text-shadow:0 4px 0 #0008}
+@keyframes attackPop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}20%{transform:translate(-50%,-50%) scale(1.25);opacity:1}70%{transform:translate(-50%,-55%) scale(1);opacity:1}100%{transform:translate(-50%,-70%) scale(1.15);opacity:0}}
+.effectSpark{position:absolute;font-size:32px;animation:sparkFly .65s ease-out forwards}
+.skillEffectLabel{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%) scale(.65);font-size:42px;font-weight:900;letter-spacing:3px;color:#fff;text-shadow:4px 4px 0 #000,0 0 12px #000;animation:skillLabelPop .7s ease-out forwards;white-space:nowrap}
+@keyframes skillLabelPop{0%{transform:translate(-50%,-50%) scale(.45);opacity:0}18%{transform:translate(-50%,-50%) scale(1.15);opacity:1}65%{transform:translate(-50%,-55%) scale(1);opacity:1}100%{transform:translate(-50%,-75%) scale(1.05);opacity:0}}
+@keyframes sparkFly{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.1);opacity:0}}
+
+/* V2 修正：普通攻擊按鈕明確套用屬性底色，避免瀏覽器按鈕樣式變成白色 */
+.moveBtn{appearance:none;-webkit-appearance:none;background:#263a59!important;color:#fff!important;border-width:2px;border-style:solid;}
+.moveBtn.element-fire{background:#c94b4b!important;color:#fff!important;}
+.moveBtn.element-water{background:#368bd0!important;color:#fff!important;}
+.moveBtn.element-wood{background:#4da85f!important;color:#fff!important;}
+.moveBtn.element-thunder{background:#d8bd3f!important;color:#111!important;}
+.moveBtn.element-ice{background:#67bfd8!important;color:#fff!important;}
+.moveBtn.element-rock{background:#8a694d!important;color:#fff!important;}
+.moveBtn.element-wind{background:#75ad82!important;color:#fff!important;}
+.moveBtn.element-dark{background:#6f58a0!important;color:#fff!important;}
+.moveBtn.element-light{background:#d8c86a!important;color:#111!important;}
+.moveBtn.element-dragon{background:#c9763e!important;color:#fff!important;}
+.moveBtn.element-neutral{background:#747d88!important;color:#fff!important;}
+.moveBtn:disabled{opacity:.45!important;filter:grayscale(.25);}
+
+
+/* 普通攻擊專用特效 */
+.normalAttackFlash{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.4);font-size:105px;animation:normalAttackPop .62s ease-out forwards;text-shadow:0 5px 0 #0009;filter:drop-shadow(0 0 12px #fff)}
+.normalAttackLabel{position:absolute;left:50%;top:57%;transform:translate(-50%,-50%) scale(.6);font-size:30px;font-weight:900;letter-spacing:3px;color:#fff;text-shadow:3px 3px 0 #000,-2px -2px 0 #000;animation:normalAttackLabel .62s ease-out forwards;white-space:nowrap}
+.normalSlash{position:absolute;left:50%;top:45%;width:230px;height:18px;border-radius:10px;background:#fff;box-shadow:0 0 16px #fff,0 0 30px currentColor;transform:translate(-50%,-50%) rotate(-18deg) scaleX(.1);opacity:0;animation:normalSlash .42s ease-out forwards}
+.normalBurst{position:absolute;left:50%;top:44%;font-size:34px;animation:normalBurst .55s ease-out forwards}
+@keyframes normalAttackPop{0%{transform:translate(-50%,-50%) scale(.25) rotate(-12deg);opacity:0}18%{transform:translate(-50%,-50%) scale(1.3) rotate(5deg);opacity:1}65%{transform:translate(-50%,-54%) scale(1) rotate(0);opacity:1}100%{transform:translate(-50%,-62%) scale(1.18);opacity:0}}
+@keyframes normalAttackLabel{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}75%{transform:translate(-50%,-54%) scale(1);opacity:1}100%{transform:translate(-50%,-75%) scale(1.05);opacity:0}}
+@keyframes normalSlash{0%{transform:translate(-50%,-50%) rotate(-18deg) scaleX(.05);opacity:0}25%{transform:translate(-50%,-50%) rotate(-18deg) scaleX(1);opacity:1}100%{transform:translate(-50%,-50%) rotate(-18deg) scaleX(1.35);opacity:0}}
+@keyframes normalBurst{0%{transform:translate(0,0) scale(.3);opacity:0}20%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1.2);opacity:0}}
+
+/* V2.1：普通攻擊按鈕強制使用屬性色，避免任何瀏覽器預設樣式造成白色內框 */
+.moveGrid .normalAttackBtn{appearance:none!important;-webkit-appearance:none!important;background:var(--normal-bg,#747d88)!important;color:#fff!important;min-height:68px!important;border-radius:10px!important;}
+.moveGrid .normalAttackBtn b,.moveGrid .normalAttackBtn small{color:inherit!important;}
+
+.villageWall{background:#8b6b4a!important;border:2px solid #4a3525;box-shadow:inset 0 0 0 2px #b18a5c,0 2px 0 #2b2118;z-index:4;}
+.villageRing{position:absolute;z-index:4;pointer-events:none;border-radius:50%;box-sizing:border-box;border:12px solid #7d6247;box-shadow:inset 0 0 0 4px #b18a5c,0 0 0 4px #3f3024,0 5px 0 #251c16;}
+.villageGate{position:absolute;z-index:6;pointer-events:none;background:#6f4d32;border:4px solid #3d2b20;border-radius:8px;box-shadow:inset 0 0 0 3px #b68a59;color:#ffe3a3;font-size:24px;text-align:center;line-height:44px;font-weight:900;text-shadow:2px 2px #24180f;}
+/* V25 大型商店建築 */
+.shopBuilding{position:absolute;z-index:8;pointer-events:none;width:158px;height:118px;left:calc(5.5 * 32px - 79px);top:calc(15 * 32px - 59px);border:5px solid #493a2b;border-radius:14px 14px 10px 10px;background:linear-gradient(#d18b36 0 30%,#f1dfad 30% 100%);box-shadow:0 9px 0 #2b2119,0 0 18px rgba(255,194,80,.45);text-align:center;}
+.shopBuilding .roof{position:absolute;left:8px;right:8px;top:6px;height:40px;background:#9b4b2f;border:4px solid #5d3026;border-radius:13px 13px 5px 5px;}
+.shopBuilding .roof:after{content:"🛒";position:absolute;left:50%;top:-3px;transform:translateX(-50%);font-size:30px;text-shadow:2px 2px #222;}
+.shopBuilding .body{position:absolute;left:13px;right:13px;top:48px;bottom:9px;background:#fff3cf;border:3px solid #a98650;border-radius:7px;}
+.shopBuilding .sign{position:absolute;left:50%;top:49px;transform:translateX(-50%);background:#fff;border:3px solid #b98b45;border-radius:6px;padding:2px 9px;color:#6a3f1e;font-weight:900;font-size:16px;white-space:nowrap;}
+.shopBuilding .door{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);width:40px;height:44px;background:#6f4931;border:4px solid #422d21;border-radius:6px 6px 0 0;}
+.shopBuilding .sub{position:absolute;left:50%;bottom:-27px;transform:translateX(-50%);background:#17243a;color:#fff;border:2px solid #d39a43;border-radius:8px;padding:3px 9px;font-size:13px;white-space:nowrap;box-shadow:2px 2px 0 #111;}
+.medicalBuilding{position:absolute;z-index:8;pointer-events:none;width:176px;height:138px;left:calc(19.5 * 32px - 88px);top:calc(14.5 * 32px - 69px);border:5px solid #40506a;border-radius:16px 16px 12px 12px;background:linear-gradient(#6f8fc5 0 28%,#dfe8ef 28% 100%);box-shadow:0 8px 0 #263448,0 0 20px rgba(110,210,255,.45);text-align:center;}
+.medicalBuilding .roof{position:absolute;left:10px;right:10px;top:7px;height:38px;background:#38547f;border:4px solid #263a5a;border-radius:12px 12px 5px 5px;}
+.medicalBuilding .roof:after{content:"✚";position:absolute;left:50%;top:0;transform:translateX(-50%);font-size:31px;color:#fff;background:#d84b4b;border-radius:50%;width:38px;height:38px;line-height:38px;}
+.medicalBuilding .body{position:absolute;left:14px;right:14px;top:49px;bottom:10px;background:#eef5f8;border:3px solid #7890a5;border-radius:8px;}
+.medicalBuilding .door{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:42px;height:48px;background:#7a543a;border:4px solid #4c3628;border-radius:6px 6px 0 0;}
+.medicalBuilding .sign{position:absolute;left:50%;top:54px;transform:translateX(-50%);background:#fff;border:3px solid #b8c7d3;border-radius:6px;padding:2px 10px;color:#31537b;font-weight:900;font-size:16px;white-space:nowrap;}
+.medicalBuilding .sub{position:absolute;left:50%;bottom:-27px;transform:translateX(-50%);background:#17243a;color:#fff;border:2px solid #6281ab;border-radius:8px;padding:3px 9px;font-size:13px;white-space:nowrap;box-shadow:2px 2px 0 #111;}
+
+.villageHouse{position:absolute;z-index:7;width:112px;height:82px;border:5px solid #4b3427;border-radius:10px;background:#d9b56d;box-shadow:0 8px 0 #2c211b,0 0 0 3px #8b5d39;pointer-events:none;text-align:center;overflow:visible;}
+.villageHouse .vhRoof{position:absolute;left:-10px;right:-10px;top:-18px;height:38px;background:#9b3f35;border:5px solid #4b2924;border-radius:18px 18px 8px 8px;box-shadow:inset 0 -5px 0 #6d2d29;}
+.villageHouse .vhRoof:after{content:"🏠";position:absolute;left:50%;top:-9px;transform:translateX(-50%);font-size:25px;text-shadow:2px 2px #222;}
+.villageHouse .vhWall{position:absolute;left:9px;right:9px;top:20px;bottom:8px;background:#f2d9a3;border:3px solid #9b7447;border-radius:6px;}
+.villageHouse .vhDoor{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);width:28px;height:37px;background:#6f4931;border:3px solid #422d21;border-radius:5px 5px 0 0;z-index:2;}
+.villageHouse .vhWin{position:absolute;top:34px;width:18px;height:18px;background:#8bd4e8;border:3px solid #4d6875;border-radius:3px;z-index:2;}
+.villageHouse .vhWin.left{left:17px}.villageHouse .vhWin.right{right:17px}
+.villageHouse .vhName{position:absolute;left:50%;transform:translateX(-50%);bottom:-25px;background:#17243a;color:#fff;border:2px solid #6281ab;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:900;white-space:nowrap;z-index:4;}
+.shopTile{z-index:5;}
+
+#worldMapModal{position:absolute;inset:0;z-index:80;background:rgba(4,8,16,.96);display:none;padding:18px;box-sizing:border-box}
+#worldMapModal.show{display:block}
+.worldmap-title{display:flex;justify-content:space-between;align-items:center;color:#ffd76a;font-size:20px;font-weight:bold;margin-bottom:12px}
+.worldmap{position:relative;width:100%;height:calc(100% - 52px);min-height:430px;border:4px solid #6686b2;border-radius:14px;overflow:hidden;background:#75b85b;box-shadow:inset 0 0 0 4px #24344d}
+.wm-zone{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:bold;font-size:18px;text-shadow:2px 2px #172033;border:2px solid rgba(255,255,255,.3)}
+.wm-snow{left:0;top:0;width:34%;height:34%;background:#bfe8f2;color:#fff}.wm-desert{right:0;top:0;width:34%;height:34%;background:#d7a85d;color:#fff}.wm-volcano{left:0;bottom:0;width:34%;height:34%;background:#9b4b3e;color:#fff}.wm-flower{right:0;bottom:0;width:34%;height:34%;background:#e88fb5;color:#fff}
+.wm-jungle{left:32%;top:30%;width:36%;height:40%;background:#3f8e54;color:#d9f4b2;border-radius:30%}
+.wm-village{position:absolute;left:42%;top:39%;width:16%;height:22%;border-radius:50%;background:#c89458;border:7px solid #6b4a35;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:14px;font-weight:bold;box-shadow:0 0 0 4px #d9b477}
+.wm-hospital{position:absolute;left:47%;top:44%;font-size:25px}.wm-boss{position:absolute;left:43%;top:7%;width:14%;height:15%;background:#44305f;border:5px solid #241b39;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;color:#ffd76a;font-weight:bold;font-size:14px;box-shadow:0 0 20px rgba(255,80,120,.5)}
+.wm-label{position:absolute;padding:4px 8px;border-radius:8px;background:rgba(7,12,22,.75);color:#fff;font-size:13px}
+</style>
+
+<style>
+.moveBtn.element-neutral{
+  background:#555f6b!important;
+  border:3px solid #aeb7c2!important;
+  color:#fff!important;
+  box-shadow:inset 0 0 0 2px #303844, 0 3px 0 #151a20;
+}
+.moveBtn.element-neutral:hover{
+  background:#66717e!important;
+}
+
+#map{width:1280px;height:960px;transform-origin:0 0;}
+#creatures,#followers,#player{transform-origin:0 0;}
+.zoneLabel{position:absolute;z-index:3;font-size:22px;font-weight:900;color:#fff;text-shadow:3px 3px #000;white-space:nowrap;pointer-events:none}
+</style>
+
+<style>
+/* V15：參考使用者提供的高彩度像素 RPG 畫面，強化遊戲本體視覺，不改變核心玩法 */
+body{background:#07131f;image-rendering:pixelated}
+#app{width:min(100vw,1280px);background:#13253a;box-shadow:0 0 0 4px #1d3b57,0 0 35px rgba(0,0,0,.65);}
+.topbar{height:72px;background:linear-gradient(#102a43,#071725);border-bottom:4px solid #d2a95b;padding:0 20px;box-shadow:0 4px 0 rgba(0,0,0,.35);font-weight:900;letter-spacing:1px}
+.topbar b{font-size:24px;text-shadow:3px 3px #07101a}
+.game{grid-template-columns:1fr 285px;height:calc(100vh - 72px);position:relative}
+#world{background:#5f9a4c;box-shadow:inset 0 0 50px rgba(0,0,0,.28)}
+#map{background-color:#5a994d;background-image:
+ radial-gradient(circle at 20% 30%,rgba(255,255,255,.12) 0 1px,transparent 2px),
+ radial-gradient(circle at 70% 60%,rgba(0,0,0,.10) 0 1px,transparent 2px),
+ linear-gradient(135deg,rgba(255,255,255,.025) 25%,transparent 25%,transparent 75%,rgba(255,255,255,.025) 75%);
+background-size:18px 18px,23px 23px,32px 32px;}
+.tile{font-size:25px;text-shadow:2px 2px 0 rgba(0,0,0,.28)}
+.terrain-grass{background-image:radial-gradient(circle,rgba(255,255,255,.08) 0 1px,transparent 1px);background-size:9px 9px}
+.terrain-village{background-color:#79aa58!important;background-image:radial-gradient(circle,rgba(255,255,255,.12) 0 1px,transparent 2px)!important;background-size:13px 13px!important}
+.terrain-snow{background-color:#d8eef5!important;background-image:radial-gradient(circle at 30% 40%,#fff 0 2px,transparent 3px),radial-gradient(circle at 70% 70%,rgba(115,175,201,.35) 0 2px,transparent 3px)!important;background-size:28px 28px!important}
+.terrain-desert{background-color:#d8b46b!important;background-image:radial-gradient(circle,rgba(116,76,35,.18) 0 1px,transparent 2px)!important;background-size:14px 14px!important}
+.terrain-volcano{background-color:#713e36!important;background-image:radial-gradient(circle at 35% 40%,#c85d38 0 2px,transparent 3px),linear-gradient(35deg,rgba(255,123,40,.18),transparent 35%)!important;background-size:24px 24px,100% 100%!important}
+.terrain-flower{background-color:#6fa84d!important;background-image:radial-gradient(circle at 30% 40%,#ff9fc6 0 2px,transparent 3px),radial-gradient(circle at 70% 65%,#ffe27a 0 2px,transparent 3px)!important;background-size:22px 22px!important}
+.terrain-jungle{background-color:#2e7842!important}
+.villageRing{box-shadow:0 0 0 7px #3b2b1b,0 0 0 12px #9d7b4d,0 0 0 16px #3e3022,0 0 35px rgba(0,0,0,.35)!important;background:transparent!important}
+.villageGate{filter:drop-shadow(3px 3px 0 #17120d);font-size:34px!important}
+.medicalBuilding{transform:scale(1.12);filter:drop-shadow(4px 6px 0 rgba(0,0,0,.4))}
+.villageHouse{filter:drop-shadow(3px 4px 0 rgba(0,0,0,.35));transform:scale(1.08);transform-origin:center bottom}
+#player{font-size:42px;width:48px;height:52px;filter:drop-shadow(3px 4px 0 #111);z-index:8}
+.follower{font-size:36px;filter:drop-shadow(3px 4px 0 #111);z-index:7}
+.wild{font-size:34px;filter:drop-shadow(3px 3px 0 #111)}
+.panel{position:relative;background:linear-gradient(180deg,#0d1b2a,#08131f);border-left:4px solid #bd9651;padding:12px;box-shadow:-7px 0 20px rgba(0,0,0,.35);z-index:10}
+.panel:before{content:"星芽村冒險";display:block;background:linear-gradient(#345b78,#172d42);border:3px solid #d0a85d;border-radius:8px;padding:9px 12px;margin-bottom:10px;font-size:20px;font-weight:900;text-align:center;text-shadow:2px 2px #08111a;box-shadow:inset 0 0 0 2px #203f58}
+.info{background:linear-gradient(180deg,rgba(30,55,76,.96),rgba(11,27,42,.96));border:2px solid #6f91ac;border-radius:10px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25),0 3px 0 rgba(0,0,0,.35);padding:11px}
+.panel h3{color:#ffe28a;text-shadow:2px 2px #09121c}
+.mon{background:linear-gradient(135deg,#24445b,#10283b);border:2px solid #557991;border-radius:9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);padding:8px}
+.mon .icon{font-size:34px}.hp{height:9px;border:1px solid #17202a}.xp{height:6px}
+.controls{gap:7px}.controls button{background:linear-gradient(#31536d,#172c3d);border:2px solid #7897ad;border-radius:9px;box-shadow:0 3px 0 #07111a;padding:10px 6px;font-weight:900}
+.controls button:hover{background:linear-gradient(#4c718d,#244258);transform:translateY(-1px)}
+#dialog{border-color:#d3a65c;background:rgba(7,17,27,.96);box-shadow:0 0 0 3px #203b52,0 6px 20px rgba(0,0,0,.5)}
+#battle,#dex{background:radial-gradient(circle at 50% 35%,#254a60,#081421 70%)}
+.battleCard,.dexitem{background:linear-gradient(135deg,#24465e,#101e2d);border:2px solid #6f91ac;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.battleBtns button,.modalbox button{background:linear-gradient(#3c6683,#172d41);border-color:#d0a85d}
+.modalbox{background:linear-gradient(180deg,#18354b,#0b1a29);border-color:#d0a85d;box-shadow:0 10px 35px rgba(0,0,0,.6)}
+#creatures{z-index:6}
+#followers{z-index:7}
+#player{z-index:8}
+@media(max-width:720px){#app{width:100vw}.topbar{height:62px}.topbar b{font-size:18px}.game{height:calc(100vh - 62px)}.panel{border-left:0;border-top:3px solid #bd9651}.panel:before{display:none}#player{font-size:36px}.follower{font-size:31px}}
+</style>
+
+
+<style id="v37-village-cross-road">
+.villageCrossRoad{position:absolute;width:32px;height:32px;z-index:2;
+background:linear-gradient(#b88a52,#9b713f);
+border:1px solid rgba(86,56,31,.55);box-sizing:border-box}
+.villageCrossRoad:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;
+transform:translateX(-50%);background:rgba(255,225,160,.18)}
+</style>
+
+<style id="v39-main-road">
+.villageCrossRoad{position:absolute;width:32px;height:32px;z-index:2;
+background:linear-gradient(#c39a5c,#a9793f);border:1px solid rgba(86,56,31,.55);
+box-sizing:border-box}
+.villageCrossRoad:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;
+transform:translateX(-50%);background:rgba(255,225,160,.2)}
+</style>
+
+<style id="v43-shop-road">
+.v43-shop-road{position:absolute;width:32px;height:32px;z-index:2;
+background:linear-gradient(#c39a5c,#a9793f);border:1px solid rgba(86,56,31,.55);
+box-sizing:border-box}
+</style>
+</head>
+<body><div id="attackEffectLayer"></div>
+<button class="helpBtn" onclick="openHelp()">❓ 說明</button>
+<div id="app">
+<section id="start" class="screen active">
+  <div class="title">⚔ 御獸紀元 ⚔</div>
+  <div class="subtitle">靈獸契約 · 2D 像素冒險</div>
+  
+
+  <div class="startBtns" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;margin:28px auto 0;">
+    <button onclick="startGame()" style="width:220px;">▶ 開始遊戲</button>
+    <button onclick="loadGame()" style="width:220px;">📂 讀取存檔</button>
+  </div>
+</section>
+
+<section id="game" class="screen">
+ <div class="topbar">
+   <b>🌳 靈獸森林</b>
+   <span id="status">Lv.1　💰 100</span>
+   <div></div>
+ </div>
+ <div class="game">
+  <div id="world">
+   <div id="map"></div><div id="creatures"></div><div id="followers"></div><div id="player">🧑</div>
+   <div id="dialog"><div class="dtitle" id="dialogTitle"></div><div id="dialogText"></div></div>
+   <div id="battle"></div><div id="dex"></div>
+  </div>
+  <aside class="panel">
+   <div class="info"><b>🧑 御獸師</b><div id="trainer"></div></div>
+   <h3>🐾 隊伍（最多3隻）</h3><div id="party" class="party"></div>
+   <div class="controls">
+    <button onclick="interact()">互動</button><button onclick="encounter()">⚔ 戰鬥</button>
+    <button onclick="evolveMenu()">✨ 進化</button><button onclick="openBag()">🎒 包包</button><button onclick="openWorldMap()">🗺️ 地圖</button><button onclick="openDex()">📕 圖鑑</button><button onclick="saveGame()">💾 存檔</button>
+   </div>
+   <div class="controls" style="grid-template-columns:repeat(3,1fr)"><span></span><button onclick="move(0,-16)">⬆</button><span></span><button onclick="move(-16,0)">⬅</button><button onclick="move(0,16)">⬇</button><button onclick="move(16,0)">➡</button></div><div class="info" style="margin-top:10px"><b>操作</b><br>PC：WASD / 方向鍵移動<br>手機：點地圖方向或使用下方按鈕<br><span class="small">森林草地會遇到野生御獸；村莊可以探索與休息。右側森林深處有第一個Boss。</span></div>
+  </aside>
+ </div>
+</section>
+<div id="featureModal" class="modal"><div class="modalbox" id="featureBox"></div></div>
+<div id="how" class="modal"><div class="modalbox"><h2>🎮 遊戲說明</h2><p>探索森林、尋找野生御獸，戰鬥後使用「捕捉」取得牠們。隊伍最多3隻。</p><p>戰鬥勝利可獲得經驗值。御獸達到 Lv.10 後可以進化。</p><p>中央是被巨大圓形城牆包圍的星芽村 🏘️；村莊內部採十字型道路配置，中央是大型🏥御獸醫療中心，全部住宅集中在道路左側；醫療中心在道路右側；商店移到左側最內側的中央位置；中央主幹道直通 Boss 城堡，走進去即可治療全部御獸。</p><p>地圖上方中央有巨大的 👑 Boss 神殿；從城堡正中央的大門走進去，靠近入口按 E 即可挑戰森林守護王。</p><button onclick="closeHow()">開始冒險</button></div></div>
+</div>
+<script>
+const mons=[
+{id:1,name:"焰尾",icon:"🦊",type:"🔥火",lv:1,hp:38,atk:11,def:5,normalAttack:"狐爪火擊",evo:"炎狐",evoLv:10},
+{id:2,name:"青芽",icon:"🦌",type:"🌿木",lv:1,hp:42,atk:8,def:7,normalAttack:"森林撞擊",evo:"森林鹿",evoLv:10},
+{id:3,name:"泡泡",icon:"🐟",type:"💧水",lv:1,hp:40,atk:9,def:6,normalAttack:"水彈",evo:"水靈",evoLv:10},
+{id:4,name:"雷牙",icon:"🐭",type:"⚡雷",lv:1,hp:34,atk:12,def:4,normalAttack:"雷牙",evo:"雷電獸",evoLv:10},
+{id:5,name:"雪芽",icon:"🐰",type:"❄️冰",lv:1,hp:36,atk:10,def:5,normalAttack:"冰晶撞擊",evo:"冰晶月兔",evoLv:10},
+{id:6,name:"石盾",icon:"🐢",type:"🪨岩",lv:1,hp:52,atk:6,def:11,normalAttack:"岩甲撞擊",evo:"山岳巨龜",evoLv:10},
+{id:7,name:"羽空",icon:"🦅",type:"🌪️風",lv:1,hp:35,atk:11,def:5,normalAttack:"風刃",evo:"天空神鳥",evoLv:10},
+{id:8,name:"夜影",icon:"🐈",type:"🌑暗",lv:1,hp:34,atk:13,def:4,normalAttack:"暗影爪",evo:"暗夜妖皇",evoLv:10},
+{id:9,name:"星羽",icon:"🪽",type:"✨光",lv:1,hp:38,atk:8,def:6,normalAttack:"星光",evo:"星辰神獸",evoLv:10},
+{id:10,name:"小源",icon:"🐉",type:"🐉龍",lv:1,hp:45,atk:10,def:7,normalAttack:"龍爪",evo:"源初龍王",evoLv:12}
+];
+let state, battle=null, wilds=[];
+let camera={x:0,y:0};
+const MAP_W=40, MAP_H=30, TILE=32;
+function fresh(){return {
+player:{x:624,y:496,lv:1,xp:0,gold:100},
+party:[],caught:[],collection:[],flags:{boss:false},savedAt:null,
+items:{captureBall:5,potion:3,superPotion:1,revive:1,expCandy:1},
+version:9
+}}
+function makeUID(){return "MON-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8).toUpperCase()}
+function cloneMon(id,lv=1){let b=mons.find(x=>x.id==id);return {...b,uid:makeUID(),lv,hpMax:b.hp+lv*5,hp:b.hp+lv*5,xp:0}}
+function newGame(){
+  state=fresh();
+  state.party=[cloneMon(1),cloneMon(3),cloneMon(4)];
+  state.caught=[1,3,4];
+  state.collection=state.party.map(m=>({...m}));
+  enterGame();
+  say("御獸契約","歡迎來到靈獸森林！先熟悉村莊，再去捕捉更多夥伴。");
+}
+function normalizeCollection(){
+  state.collection=Array.isArray(state.collection)?state.collection:[];
+  const seen=new Set();
+  state.collection.forEach(m=>{if(!m.uid)m.uid=makeUID(); while(seen.has(m.uid))m.uid=makeUID(); seen.add(m.uid);});
+  state.party.forEach(m=>{if(!m.uid)m.uid=makeUID(); if(!state.collection.some(x=>x.uid===m.uid))state.collection.push({...m});});
+}
+function enterGame(){
+  state.items=Object.assign({captureBall:5,potion:3,superPotion:1,revive:1,expCandy:1},state.items||{});
+  normalizeCollection();
+  document.getElementById("start").classList.remove("active");document.getElementById("game").classList.add("active");buildMap();render();spawnWilds()
+}
+function villageCircleAt(x,y){
+  // 超大型星芽村：中央(19.5,14.5)，村莊半徑約11格，形成非常大的圓形城鎮。
+  const cx=19.5, cy=14.5, r=11.0;
+  return Math.hypot(x-cx,y-cy)<=r;
+}
+function villageWallAt(x,y){
+  // 超大型圓形城牆碰撞。三座城門是真正的「通道」，不是只有視覺上的門。
+  const cx=19.5, cy=14.5, d=Math.hypot(x-cx,y-cy);
+  if(d<10.6 || d>12.0) return false;
+  // 北門：兩格寬，從村外一路連到村內。
+  const gateNorth=(x>=19&&x<=20&&y<=4);
+  // 南門：兩格寬，穿過最南側城牆。
+  const gateSouth=(x>=19&&x<=20&&y>=25);
+  // 東門：兩格寬，穿過東側城牆。
+  const gateEast=(x>=30&&y>=14&&y<=15);
+  return !(gateNorth||gateSouth||gateEast);
+}
+function nearVillageGate(px,py){
+  const tx=Math.floor((px+15)/TILE), ty=Math.floor((py+17)/TILE);
+  return (tx>=19&&tx<=20&&(ty<=4||ty>=25)) || (tx>=30&&ty>=14&&ty<=15);
+}
+function medicalCenterAt(px,py){
+  // 大型中央醫療中心的治療範圍
+  return Math.hypot(px-(25.5*TILE),py-(12*TILE))<92;
+}
+const VILLAGE_HOUSES=[
+  // 左側住宅區：12 棟，4 排 × 3 棟
+  {x:7,y:7,name:"星芽民居一"},{x:11,y:7,name:"星芽民居二"},{x:15,y:7,name:"星芽民居三"},
+  {x:7,y:11,name:"星芽民居四"},{x:11,y:11,name:"星芽民居五"},{x:15,y:11,name:"星芽民居六"},
+  {x:7,y:18,name:"星芽民居七"},{x:11,y:18,name:"星芽民居八"},{x:15,y:18,name:"星芽民居九"},
+  {x:7,y:22,name:"星芽民居十"},{x:11,y:22,name:"星芽民居十一"},{x:15,y:22,name:"星芽民居十二"}
+];
+function villageHouseAt(tx,ty){
+  return VILLAGE_HOUSES.some(h=>tx>=h.x&&tx<h.x+3&&ty>=h.y&&ty<h.y+2);
+}
+function zoneAt(x,y){
+  // 大地圖分區：中央圓形星芽村、北方叢林，其餘區域統一為草地
+  if(villageCircleAt(x,y))return "village";
+  // 四大角落區域：左上雪緣、右上沙漠、左下火山、右下花海
+  if(x<=10&&y<=7)return "snow";
+  if(x>=29&&y<=7)return "desert";
+  if(x<=10&&y>=22)return "volcano";
+  if(x>=29&&y>=22)return "flower";
+  if(x>=3&&x<=13&&y>=2&&y<=11)return "jungle";
+  return "grass";
+}
+function zoneStyle(zone){
+  return {
+    grass:{bg:"#397044",icon:"🌿"}, village:{bg:"#6d9a55",icon:"🌾"},
+    jungle:{bg:"#1f6a3b",icon:"🌴"}, snow:{bg:"#dceff7",icon:"❄️"}, desert:{bg:"#d9b36a",icon:"🏜️"}, volcano:{bg:"#733b32",icon:"🌋"}, flower:{bg:"#79a84d",icon:"🌸"}
+  }[zone];
+}
+function buildMap(){
+ let map=document.getElementById("map");map.innerHTML="";
+ map.style.width=(MAP_W*TILE)+"px";map.style.height=(MAP_H*TILE)+"px";
+ for(let y=0;y<MAP_H;y++)for(let x=0;x<MAP_W;x++){
+  let zone=zoneAt(x,y), st=zoneStyle(zone);
+  let d=document.createElement("div");d.className="tile terrain-"+zone;d.style.left=x*TILE+"px";d.style.top=y*TILE+"px";d.style.backgroundColor=st.bg;
+  if(zone==="village" && ((x%3===0&&y%3===0))){d.textContent="🟨";d.style.fontSize="12px";}
+  if(zone==="jungle" && ((x*7+y*3)%5===0))d.textContent="🌴";
+  if(zone==="snow" && ((x*5+y*3)%4===0))d.textContent="❄️";
+  if(zone==="desert" && ((x*3+y*5)%5===0))d.textContent="🌵";
+  if(zone==="volcano" && ((x*7+y*2)%5===0))d.textContent="🪨";
+  if(zone==="flower" && ((x*3+y*7)%4===0))d.textContent="🌸";
+  if((x==21&&y==15)||(x==17&&y==16)){d.textContent="🏠";d.classList.add("house");}
+  if(x==35&&y==8){d.textContent="🏝️";d.style.fontSize="28px";}
+  map.appendChild(d);
+ }
+// 地圖頂端中央的巨大 Boss 神殿／Boss 城堡，位於四大區域與星芽村之外，進入即可挑戰森林守護王。
+ const castle=document.createElement("div");castle.className="bossCastle";castle.style.left=(16*TILE)+"px";castle.style.top="8px";
+ castle.innerHTML='<div class="bcBack"></div><div class="bcTower left"></div><div class="bcTower right"></div><div class="bcCrown"></div><div class="bcEye">👑</div><div class="bcDoor"></div><div class="bcTitle">👑 森林守護王・Boss 神殿</div><div class="bcSub">走到中央大門按 E：進入城堡・挑戰 Boss</div>';
+ map.appendChild(castle);
+ // 星芽村大型住宅群：圍繞中央醫療中心配置多座大型房屋。
+ VILLAGE_HOUSES.forEach(h=>{
+   const house=document.createElement("div");house.className="villageHouse";
+   house.style.left=(h.x*TILE)+"px";house.style.top=(h.y*TILE)+"px";
+   house.innerHTML='<div class="vhRoof"></div><div class="vhWall"></div><div class="vhWin left"></div><div class="vhWin right"></div><div class="vhDoor"></div><div class="vhName">'+h.name+'</div>';
+   map.appendChild(house);
+ });
+ // 超大型圓形城牆，視覺上完整包住星芽村。
+ const ring=document.createElement("div");ring.className="villageRing";
+ ring.style.left=(7.5*TILE)+"px";ring.style.top=(2.5*TILE)+"px";ring.style.width=(24*TILE)+"px";ring.style.height=(24*TILE)+"px";
+ map.appendChild(ring);
+ // 三座城門：北、東、南。
+ [[19,2,"🚪"],[30.5,14,"🚪"],[19,25.5,"🚪"]].forEach(([gx,gy,t])=>{
+   const g=document.createElement("div");g.className="villageGate";g.textContent=t;g.style.left=(gx*TILE-24)+"px";g.style.top=(gy*TILE-22)+"px";g.style.width="48px";g.style.height="44px";map.appendChild(g);
+ });
+ // 星芽村大型道具商店：獨立建築，地圖上清楚可見。
+ const shop=document.createElement("div");shop.className="shopBuilding";
+ shop.innerHTML='<div class="roof"></div><div class="body"></div><div class="sign">🛒 星芽村商店</div><div class="door"></div><div class="sub">走近後按 E：購買道具</div>';
+ shop.style.left=(5.5*TILE-79)+"px"; shop.style.top=(15*TILE-59)+"px";
+ map.appendChild(shop);
+ // 中央大型醫療中心：比原本的單格🏥大很多，成為星芽村地標。
+ const clinic=document.createElement("div");clinic.className="medicalBuilding";
+  clinic.innerHTML='<div class="roof"></div><div class="body"></div><div class="sign">🏥 御獸醫療中心</div><div class="door"></div><div class="sub">走進去：全隊完全治療</div>';
+  clinic.style.left=(25.5*TILE-88)+"px";
+  clinic.style.top=(12*TILE-69)+"px";
+  map.appendChild(clinic);
+ // 大型區域名稱
+ const labels=[
+  [15,4,"🏘️ 星芽村・左側住宅區"],[7,3,"🌴 翡翠叢林"],
+  [2,1,"❄️ 雪緣"],[31,1,"🏜️ 沙漠"],[2,26,"🌋 火山"],[31,26,"🌸 花海"],[17,5,"👑 Boss 城堡"]
+ ];
+ labels.forEach(([x,y,text])=>{let l=document.createElement("div");l.className="zoneLabel";l.style.left=x*TILE+"px";l.style.top=y*TILE+"px";l.textContent=text;map.appendChild(l);});
+}
+function spawnWilds(){
+ wilds=[];let c=document.getElementById("creatures");c.innerHTML="";
+ const pools={grass:[1,3,4,5,7],village:[1,3],jungle:[2,5,7,8],snow:[5,6,9],desert:[4,6,8],volcano:[2,4,6,10],flower:[1,5,7,9]};
+ for(let i=0;i<28;i++){
+   let x=2+Math.random()*(MAP_W-4), y=2+Math.random()*(MAP_H-4), zone=zoneAt(Math.floor(x),Math.floor(y));
+   if(zone==="village") { i--; continue; }
+   let pool=pools[zone]||pools.grass, id=pool[Math.floor(Math.random()*pool.length)];
+   let w={x:x*TILE,y:y*TILE,id,zone};wilds.push(w);
+   let e=document.createElement("div");e.className="wild";e.textContent=mons.find(m=>m.id==id).icon;e.style.left=w.x+"px";e.style.top=w.y+"px";c.appendChild(e);
+ }
+}
+
+function openWorldMap(){
+  let old=document.getElementById("worldMapModal");
+  if(old){old.classList.add("show");return;}
+  let m=document.createElement("div");m.id="worldMapModal";
+  m.innerHTML=`<div class="worldmap-title"><span>🗺️ 世界地圖</span><button onclick="closeWorldMap()">✕ 關閉</button></div>
+  <div class="worldmap">
+    <div class="wm-zone wm-snow">❄️<br>雪緣</div><div class="wm-zone wm-desert">🏜️<br>沙漠</div>
+    <div class="wm-zone wm-volcano">🌋<br>火山</div><div class="wm-zone wm-flower">🌸<br>花海</div>
+    <div class="wm-jungle">🌳<br>翡翠叢林</div>
+    <div class="wm-village">🏘️<br>星芽村</div><div class="wm-hospital">🏥</div>
+    <div class="wm-boss">👑<br>Boss 神殿</div>
+    <div class="wm-label" style="left:39%;top:24%">中央冒險區</div>
+  </div>`;
+  document.getElementById("world").appendChild(m);m.classList.add("show");
+}
+function closeWorldMap(){let m=document.getElementById("worldMapModal");if(m)m.classList.remove("show");}
+
+function render(){if(!state)return;document.getElementById("status").textContent=`Lv.${state.player.lv}　💰 ${state.player.gold}`;document.getElementById("trainer").innerHTML=`經驗 ${state.player.xp}/100<br>已發現 ${state.caught.length}/10 種<br>🔮靈獸球 ${state.items?.captureBall||0}　🧪藥水 ${state.items?.potion||0}　🍬經驗糖果 ${state.items?.expCandy||0}`;let p=document.getElementById("player");p.style.left=state.player.x+"px";p.style.top=state.player.y+"px";
+  updateCamera();
+renderFollowers();let box=document.getElementById("party");box.innerHTML="";state.party.forEach((m,i)=>{let hp=Math.max(0,m.hp/m.hpMax*100);box.innerHTML+=`<div class="mon ${m.hp<=0?'dead':''}" onclick="openMonPanel(${i})" style="cursor:pointer" title="點擊查看御獸升級面板"><div class="icon">${m.icon}</div><div style="flex:1"><b>${i+1}. ${m.name}</b> Lv.${m.lv}<br><span class="small">${m.type}　HP ${Math.ceil(m.hp)}/${m.hpMax}</span><div class="hp"><i style="width:${hp}%"></i></div><div class="xp"><i style="width:${(m.xp||0)/100*100}%"></i></div><span class="small">👆 點擊查看升級</span></div></div>`})}
+
+function renderFollowers(){
+ if(!state)return;
+ let box=document.getElementById("followers"); if(!box)return;
+ box.innerHTML="";
+ // 只有隊伍第一隻御獸會跟隨玩家。
+ const m=state.party&&state.party[0];
+ if(!m)return;
+ let e=document.createElement("div"); e.className="follower";
+ e.textContent=m.icon;
+ e.style.left=(state.player.x-34)+"px";
+ e.style.top=(state.player.y+22)+"px";
+ box.appendChild(e);
+}
+function updateCamera(){
+ const world=document.getElementById("world"); if(!world||!state)return;
+ const vw=world.clientWidth, vh=world.clientHeight;
+ camera.x=Math.max(0,Math.min(MAP_W*TILE-vw,state.player.x-vw/2));
+ camera.y=Math.max(0,Math.min(MAP_H*TILE-vh,state.player.y-vh/2));
+ const tr=`translate(${-camera.x}px,${-camera.y}px)`;
+ ["map","creatures","followers","player"].forEach(id=>{let el=document.getElementById(id);if(el)el.style.transform=tr;});
+}
+window.addEventListener("resize",()=>{if(state)updateCamera();});
+
+
+function bossAccessCorridorAt(px,py){
+  // 星芽村北門 → Boss城堡的真正可通行走廊。
+  const tx=Math.floor((px+15)/TILE), ty=Math.floor((py+17)/TILE);
+  return tx>=19 && tx<=24 && ty>=3 && ty<=17;
+}
+
+
+function shopAccessCorridorAt(px,py){
+  const tx=Math.floor((px+15)/TILE), ty=Math.floor((py+17)/TILE);
+  // 左側商店入口：從村莊中部橫向連到商店門口。
+  return tx>=4 && tx<=20 && ty>=14 && ty<=16;
+}
+
+function isBlocked(px,py){
+    if(shopAccessCorridorAt(px,py)) return false;
+if(bossAccessCorridorAt(px,py)) return false;
+  const tx=Math.floor((px+15)/TILE), ty=Math.floor((py+17)/TILE);
+  if(tx<0||tx>=MAP_W||ty<0||ty>=MAP_H)return true;
+  const zone=zoneAt(tx,ty);
+  // 超大型星芽村圓形圍牆：北、東、南三座城門可通行，其餘圍牆不可穿越。
+  if(villageWallAt(tx,ty) && !nearVillageGate(px,py))return true;
+  if((tx===17&&ty===16))return true;
+  if(villageHouseAt(tx,ty))return true;
+  if(tx>=4&&tx<=7&&ty>=13&&ty<=17 && !(tx>=5&&tx<=6&&ty>=16&&ty<=17))return true; // 商店保留正門通道
+  // 👑 Boss 城堡碰撞：城堡範圍 x=16~31、y=8~15；只保留底部中央 2 格寬入口。
+  // 👑 Boss 城堡碰撞：城堡本體不可穿越，但中央大門是 5 格寬的真正入口。
+  const castleBody = tx>=16 && tx<=31 && ty>=8 && ty<=15;
+  const castleDoor = tx>=20 && tx<=25 && ty>=14 && ty<=17;
+  const castleApproach = tx>=20 && tx<=26 && ty>=3 && ty<=17;
+  if(castleApproach) return false;
+  if(castleBody && !castleDoor) return true;
+  if(tx>=16&&tx<=23&&ty<=3)return true;
+  return false;
+}
+function checkMedicalCenter(){
+  if(!state)return;
+  const inside=medicalCenterAt(state.player.x,state.player.y);
+  if(inside && !state._medicalInside){
+    state.party.forEach(m=>{m.hp=m.hpMax;});
+    normalizeCollection();
+    render();
+    say("🏥 星芽村醫療中心","所有御獸已完全恢復 HP！");
+  }
+  state._medicalInside=inside;
+}
+function move(dx,dy){
+  if(!state||battle)return;
+  const nx=Math.max(8,Math.min(MAP_W*TILE-38,state.player.x+dx));
+  const ny=Math.max(8,Math.min(MAP_H*TILE-42,state.player.y+dy));
+  if(isBlocked(nx,ny)){say("無法前進","這裡是不可通行的地形。");return;}
+  state.player.x=nx;state.player.y=ny;
+  checkMedicalCenter();
+  render();checkWild();
+}
+document.addEventListener("keydown",e=>{let k=e.key.toLowerCase();if(k=="w"||k=="arrowup")move(0,-16);if(k=="s"||k=="arrowdown")move(0,16);if(k=="a"||k=="arrowleft")move(-16,0);if(k=="d"||k=="arrowright")move(16,0);if(k=="e")interact()});
+let last=0;document.getElementById("world").addEventListener("click",e=>{
+  if(Date.now()-last<250)return;
+  last=Date.now();
+  if(!state||battle)return;
+  if(e.target.closest("button,.modal,#dialog,#dex,#battle"))return;
+  let r=document.getElementById("world").getBoundingClientRect();
+  let x=e.clientX-r.left+camera.x,y=e.clientY-r.top+camera.y;
+  let dx=x-state.player.x,dy=y-state.player.y;
+  if(Math.abs(dx)>Math.abs(dy))move(Math.sign(dx)*16,0);else if(dy!==0)move(0,Math.sign(dy)*16);
+});
+function checkWild(){for(let w of wilds){if(Math.hypot(w.x-state.player.x,w.y-state.player.y)<24){battleStart(w.id,false);return}}}
+function nearestWild(){let best=null,dist=999;for(let w of wilds){let d=Math.hypot(w.x-state.player.x,w.y-state.player.y);if(d<dist){best=w;dist=d}}return dist<70?best:null}
+function encounter(){let w=nearestWild();if(w)battleStart(w.id,false);else say("沒有遇到御獸","走進森林草地，靠近野生御獸後再按「戰鬥」。")}
+function interact(){
+ let x=state.player.x,y=state.player.y;
+ if(medicalCenterAt(x,y)){
+   state.party.forEach(m=>{m.hp=m.hpMax;});
+   normalizeCollection();
+   render();
+   say("🏥 星芽村醫療中心","全部御獸已完全治療！");
+   return;
+ }
+ if(Math.hypot(x-(5.5*TILE),y-(15*TILE))<115){openShop();return}
+ if(nearVillageGate(x,y)){say("🚪 星芽村城門","城門已開放，可以自由進出星芽村！");return;}
+ if(villageCircleAt(Math.floor(x/TILE),Math.floor(y/TILE))){restAtVillage();return}
+ // 👑 Boss 城堡中央入口：走進入口或站在門前按 E 即可挑戰 Boss。
+  if(bossAccessCorridorAt(x,y)){ battleStart(10,true); return; }
+ if(x>=22*TILE&&x<=24*TILE&&y>=13*TILE&&y<=18*TILE){
+   if(state.flags.boss){say("森林守護王","Boss 已被擊敗。你可以自由進入神殿。");}
+   else battleStart(10,true);
+   return;
+ }
+
+ // 👑 真正的 Boss 城堡入口：站在中央大門前按 E，直接進入城堡內。
+ if(window.castleGateAt && window.castleGateAt(x,y)){
+   state.player.x = 23*TILE;
+   state.player.y = 13*TILE;
+   render();
+   if(state.flags.boss){
+     say("🏰 Boss 神殿","你已進入城堡內部。森林守護王已被擊敗。");
+   }else{
+     battleStart(10,true);
+   }
+   return;
+ }
+
+ let w=nearestWild();if(w){battleStart(w.id,false);return}
+ say("靈獸森林","星芽村由巨大圓形城牆守護；中央🏥大型醫療中心可治療全部御獸，北門、東門與南門是真正可通行的城門，直接走過去即可進出。中央主道路可直接前往Boss城堡；🛒大型商店位於左側住宅區最內側中央，商店前方有獨立通行道路，靠近並按 E 可購買靈獸球、藥水、復活晶石與🍬經驗糖果。") }
+function restAtVillage(){
+ state.party.forEach(m=>{m.hp=m.hpMax});
+ render();
+ say("星芽村","御獸已在村莊休息並恢復體力。");
+}
+function battleStart(id,isBoss){
+ if(!state||battle)return;
+ const aliveIndex=state.party.findIndex(m=>m.hp>0);
+ if(aliveIndex<0){
+   restAtVillage();
+   say("無法戰鬥","所有御獸都倒下了，已在星芽村恢復體力。");
+   return;
+ }
+ let base=cloneMon(id,isBoss?10:Math.max(1,state.player.lv+Math.floor(Math.random()*2)));
+ if(isBoss){base.name="森林守護王";base.icon="🌳🐉";base.hpMax=190;base.hp=190;base.atk=18;base.def=10;base.isBoss=true;base.bossTitle="森林守護王"}
+ battle={enemy:base,isBoss,active:aliveIndex,log:`${base.icon} ${base.name} 出現了！`,pp:{},ended:false};
+ document.getElementById("battle").style.display="block";
+ renderBattle();
+}
+function activeMon(){return state.party[battle.active]}
+function renderBattle(){
+ let m=activeMon(),e=battle.enemy;if(!m){battle.log="沒有可戰鬥的御獸！";return}
+ document.getElementById("battle").innerHTML=`<div class="battleTop">
+ <div class="battleCard"><b>👑 ${e.name} Lv.${e.lv}</b><div class="sprite">${e.icon}</div><div class="hp"><i style="width:${Math.max(0,e.hp/e.hpMax*100)}%"></i></div><small>HP ${Math.ceil(e.hp)}/${e.hpMax}</small></div>
+ <div class="battleCard"><b>🐾 ${m.name} Lv.${m.lv}</b><div class="sprite">${m.icon}</div><div class="hp"><i style="width:${Math.max(0,m.hp/m.hpMax*100)}%"></i></div><small>HP ${Math.ceil(m.hp)}/${m.hpMax}</small><br><small>⚔ 普通攻擊 ${m.atk}　🛡 防禦 ${m.def}</small><br><small>普通攻擊：${m.normalAttack||"普通攻擊"}</small></div></div>
+ <div class="battleLog">${battle.log}</div>
+ <div class="battleBtns">
+   <button onclick="openAttackMenu()">⚔ 攻擊</button>
+   <button onclick="openBattleBag()">🎒 包包</button>
+   <button onclick="runBattle()">🏃 逃跑</button>
+   <button onclick="switchMon()">🐾 御獸</button>
+ </div>`;
+}
+
+const normalAttackNames={
+1:"爪擊",2:"頭槌",3:"撞擊",4:"咬擊",5:"拍擊",
+6:"重撞",7:"風刃",8:"暗爪",9:"羽擊",10:"龍爪"
+};
+
+const moveSets={
+1:[["爪擊","⭐ 無",1.0,"無","穩定的無屬性普通攻擊"],
+   ["火焰衝刺","🔥 火",1.35,"火","高速火焰衝刺"],
+   ["疾風爪","🌪️ 風",1.5,"風","以高速氣流強化爪擊"],
+   ["爆炎","🔥 火",1.85,"火","強力火焰爆發"]],
+2:[["頭槌","⭐ 無",1.0,"無","穩定的無屬性普通攻擊"],
+   ["藤蔓束縛","🌿 木",1.25,"木","藤蔓纏住敵人"],
+   ["岩石投擲","🪨 岩",1.45,"岩","召喚岩石砸向敵人"],
+   ["森林祝福","🌿 木",1.75,"木","森林能量爆發"]],
+3:[["撞擊","⭐ 無",1.0,"無","穩定的無屬性普通攻擊"],
+   ["水流衝擊","💧 水",1.3,"水","高速水流攻擊"],
+   ["冰晶彈","❄️ 冰",1.5,"冰","凝結冰晶發射"],
+   ["巨浪","💧 水",1.85,"水","召喚巨大海浪"]],
+4:[["咬擊","⭐ 無",1.0,"無","穩定的無屬性普通攻擊"],
+   ["電光突進","⚡ 雷",1.35,"雷","化成閃電突進"],
+   ["鋼牙衝撞","🪨 岩",1.45,"岩","以強大力量撞擊"],
+   ["雷暴","⚡ 雷",1.9,"雷","召喚雷暴攻擊"]],
+5:[["拍擊","⭐ 無",1.0,"無","穩定的無屬性普通攻擊"],
+   ["冰霜衝擊","❄️ 冰",1.3,"冰","寒氣衝擊"],
+   ["月光羽","✨ 光",1.5,"光","凝聚月光攻擊"],
+   ["極寒風暴","❄️ 冰",1.85,"冰","釋放極寒風暴"]],
+6:[["重撞","⭐ 無",1.0,"無","穩定的無屬性普通攻擊"],
+   ["岩石投擲","🪨 岩",1.3,"岩","投擲巨大岩石"],
+   ["雷霆重擊","⚡ 雷",1.5,"雷","將雷電集中在重擊上"],
+   ["山崩","🪨 岩",1.9,"岩","引發岩石崩落"]],
+7:[["風刃","⭐ 無",1.0,"無","穩定的無屬性普通攻擊"],
+   ["疾風","🌪️ 風",1.3,"風","快速風之突擊"],
+   ["星光羽刃","✨ 光",1.5,"光","以星光形成羽刃"],
+   ["龍捲風","🌪️ 風",1.85,"風","召喚大型龍捲風"]],
+8:[["暗爪","⭐ 無",1.0,"無","穩定的無屬性普通攻擊"],
+   ["影襲","🌑 暗",1.35,"暗","從暗影中突襲"],
+   ["毒影斬","🌑 暗",1.5,"暗","黑暗能量形成斬擊"],
+   ["黑夜降臨","🌑 暗",1.9,"暗","黑暗能量爆發"]],
+9:[["羽擊","⭐ 無",1.0,"無","穩定的無屬性普通攻擊"],
+   ["光羽","✨ 光",1.3,"光","光之羽刃"],
+   ["星辰衝擊","✨ 光",1.55,"光","星光集中爆發"],
+   ["流星雨","✨ 光",1.9,"光","召喚流星攻擊"]],
+10:[["龍爪","⭐ 無",1.0,"無","穩定的無屬性普通攻擊"],
+   ["龍息","🐉 龍",1.35,"龍","噴出龍之吐息"],
+   ["源力衝擊","⭐ 無",1.55,"無","純粹源初能量攻擊"],
+   ["源初吐息","🐉 龍",2.0,"龍","源初之力爆發"]]
+};
+// 部分招式共用，讓不同御獸之間有相同技能。
+
+
+const neutralMove={name:"撞擊",type:"⭐ 無屬性",power:1.0,desc:"不帶屬性的普通攻擊",element:"無"};
+
+function getMoves(m){
+ const set=moveSets[m.id];
+ if(!set)return [neutralMove,{name:"強力撞擊",type:"⭐ 無屬性",power:1.25,desc:"強力撞擊",element:"無"},{name:"能量衝擊",type:"⭐ 無屬性",power:1.5,desc:"能量攻擊",element:"無"},{name:"終極爆發",type:"⭐ 無屬性",power:1.8,desc:"強力爆發",element:"無"}];
+ let moves=set.map((x,i)=>({
+  name:i===0?(normalAttackNames[m.id]||x[0]):x[0],
+  type:i===0?"⭐ 無屬性":x[1],
+  power:x[2],
+  element:i===0?"無":(x[3]||"無"),
+  desc:i===0?"永遠可用、不消耗PP、不受屬性克制":(x[4]||""),
+  isNormal:i===0
+}));
+ return moves.slice(0,4);
+}
+
+const typeAdvantage={
+ "火":{"木":1.5,"冰":1.5,"水":0.75,"岩":0.75},
+ "水":{"火":1.5,"岩":1.5,"雷":0.75,"木":0.75},
+ "木":{"水":1.5,"岩":1.5,"火":0.75,"冰":0.75},
+ "雷":{"水":1.5,"風":1.5,"岩":0.75,"木":0.75},
+ "冰":{"木":1.5,"風":1.5,"火":0.75,"岩":0.75},
+ "岩":{"火":1.5,"雷":1.5,"木":0.75,"水":0.75},
+ "風":{"木":1.5,"雷":0.75,"冰":0.75},
+ "暗":{"光":1.5,"暗":0.75},
+ "光":{"暗":1.5,"光":0.75},
+ "龍":{"龍":1.5}
+};
+
+function getTypeMultiplier(moveElement,target){
+ if(moveElement==="無")return 1;
+ const targetElement=typeof target==="string" ? target : getTargetElement(target);
+ const map=typeAdvantage[moveElement]||{};
+ return map[targetElement]||1;
+}
+function getTargetElement(target){
+ const s=target.type||"";
+ const list=["火","水","木","雷","冰","岩","風","暗","光","龍"];
+ return list.find(x=>s.includes(x))||"無";
+}
+
+
+const moveHP=[10,7,5,3];
+
+function getMoveState(m,index){
+ const moves=getMoves(m);
+ if(!battle.pp[m.id]) battle.pp[m.id]=moves.map((x,i)=>moveHP[i]||5);
+ return {move:moves[index],remaining:battle.pp[m.id][index]};
+}
+
+
+function elementClass(el){
+ const map={火:"fire",水:"water",木:"wood",雷:"thunder",冰:"ice",岩:"rock",風:"wind",暗:"dark",光:"light",龍:"dragon",無:"neutral"};
+ return map[el]||"neutral";
+}
+function elementDot(el){
+ return `<span class="elementDot dot-${elementClass(el)}"></span>`;
+}
+
+
+function getTypeArrow(moveElement,targetElement){
+ const mult=getTypeMultiplier(moveElement,targetElement);
+ if(mult>1) return '<span class="typeArrow typeUp">↑</span>';
+ if(mult<1) return '<span class="typeArrow typeDown">↓</span>';
+ return '';
+}
+
+function moveButtonStyle(mv){
+ const colors={火:["#c94b4b","#fff"],水:["#368bd0","#fff"],木:["#4da85f","#fff"],雷:["#d8bd3f","#111"],冰:["#67bfd8","#fff"],岩:["#8a694d","#fff"],風:["#75ad82","#fff"],暗:["#6f58a0","#fff"],光:["#d8c86a","#111"],龍:["#c9763e","#fff"],無:["#747d88","#fff"]};
+ const c=colors[mv.element]||colors.無;
+ return `background:${c[0]} !important;color:${c[1]} !important;border:3px solid rgba(255,255,255,.55) !important;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18),0 3px 0 rgba(0,0,0,.35);`;
+}
+
+function openAttackMenu(){
+ if(!battle)return;
+ const m=activeMon(), moves=getMoves(m);
+ document.getElementById("battle").innerHTML=`
+ <div class="battleTop">
+  <div class="battleCard"><b>👑 ${battle.enemy.name} Lv.${battle.enemy.lv}</b><div class="sprite">${battle.enemy.icon}</div><div class="hp"><i style="width:${Math.max(0,battle.enemy.hp/battle.enemy.hpMax*100)}%"></i></div><small>HP ${Math.ceil(battle.enemy.hp)}/${battle.enemy.hpMax}</small><br><small>⚔ 普通攻擊 ${battle.enemy.atk}　🛡 防禦 ${battle.enemy.def}</small><br><small>普通攻擊：${battle.enemy.normalAttack||"普通攻擊"}</small></div>
+  <div class="battleCard"><b>🐾 ${m.name} Lv.${m.lv}</b><div class="sprite">${m.icon}</div><div class="hp"><i style="width:${Math.max(0,m.hp/m.hpMax*100)}%"></i></div><small>HP ${Math.ceil(m.hp)}/${m.hpMax}</small><br><small>⚔ 普通攻擊 ${m.atk}　🛡 防禦 ${m.def}</small><br><small>普通攻擊：${m.normalAttack||"普通攻擊"}</small></div>
+ </div>
+ <div class="battleLog">⚔ ${m.name} 選擇攻擊！<br><span class="small">⭐ 普通攻擊永遠可用；其餘技能可搭配不同屬性，避免遇到剋制屬性時完全無法戰鬥。</span></div>
+ <div class="moveGrid">${moves.map((mv,i)=>{const st=getMoveState(m,i); const est=Math.max(1,Math.floor((m.atk+m.lv*2)*mv.power)); const targetElement=getTargetElement(battle.enemy); const arrow=getTypeArrow(mv.element,targetElement); const damage=mv.isNormal?m.atk:est; const label=mv.isNormal?'⚔️ 普通攻擊':'✨ '+(i+1)+'. '; const normalClass=mv.isNormal?' normalAttackBtn':''; return `<button class="moveBtn element-${elementClass(mv.element)}${normalClass}" style="${moveButtonStyle(mv)}" onclick="useMove(${i})" ${(!mv.isNormal&&st.remaining<=0)?"disabled":""}><b>${label}${elementDot(mv.element)}${mv.name}${mv.isNormal?'':' '+arrow}</b><small>傷害: ${damage}</small><br><small>${mv.isNormal?'使用次數: ∞':`使用次數: ${st.remaining}次`}</small><br><small>${mv.desc}</small></button>`}).join("")}</div>
+ <div class="battleBtns" style="margin-top:8px"><button onclick="renderBattle()">↩ 返回</button></div>`;
+}
+
+
+function showAttackEffect(move){
+ const layer=document.getElementById("attackEffectLayer");
+ if(!layer)return;
+ const el=move.element||"無";
+ const skillName=move.name||"技能";
+ const effects={
+   火:{main:"🔥",sparks:["🔥","✨","🔥","💥"]},
+   水:{main:"💦",sparks:["💧","💦","🌊","💧"]},
+   木:{main:"🍃",sparks:["🍃","🌿","🍃","✨"]},
+   雷:{main:"⚡",sparks:["⚡","✨","⚡","💥"]},
+   冰:{main:"❄️",sparks:["❄️","🧊","✨","❄️"]},
+   岩:{main:"🪨",sparks:["🪨","💥","🪨","✨"]},
+   風:{main:"🌪️",sparks:["💨","🍃","🌪️","✨"]},
+   暗:{main:"🌑",sparks:["🌑","🖤","✨","🌑"]},
+   光:{main:"✨",sparks:["✨","⭐","💫","✨"]},
+   龍:{main:"🐉",sparks:["🔥","💥","✨","🐉"]},
+   無:{main:"💥",sparks:["💥","✨","💨","💥"]}
+ };
+ const fx=effects[el]||effects.無;
+ // 技能特效中央直接顯示技能名稱，例如：🔥 火花
+ layer.innerHTML=`<div class="attackEffect">${fx.main}</div><div class="skillEffectLabel">${fx.main} ${skillName}</div>`;
+ fx.sparks.forEach((s,i)=>{
+   const sp=document.createElement("div");
+   sp.className="effectSpark";sp.textContent=s;
+   sp.style.left=(42+Math.random()*16)+"%";
+   sp.style.top=(38+Math.random()*15)+"%";
+   sp.style.setProperty("--dx",(Math.random()*180-90)+"px");
+   sp.style.setProperty("--dy",(Math.random()*180-100)+"px");
+   sp.style.animationDelay=(i*0.04)+"s";
+   layer.appendChild(sp);
+ });
+ setTimeout(()=>layer.innerHTML="",750);
+}
+
+function showNormalAttackEffect(move,mon){
+ const layer=document.getElementById("attackEffectLayer");
+ if(!layer)return;
+ const el=move.element||"無";
+ const effects={
+   火:{main:"🔥",sparks:["🔥","💥","✨","🔥"],label:"🔥 普通攻擊！"},
+   水:{main:"💦",sparks:["💧","🌊","💦","✨"],label:"💧 普通攻擊！"},
+   木:{main:"🍃",sparks:["🍃","🌿","✨","🍃"],label:"🌿 普通攻擊！"},
+   雷:{main:"⚡",sparks:["⚡","💥","✨","⚡"],label:"⚡ 普通攻擊！"},
+   冰:{main:"❄️",sparks:["❄️","🧊","✨","❄️"],label:"❄️ 普通攻擊！"},
+   岩:{main:"🪨",sparks:["🪨","💥","🪨","✨"],label:"🪨 普通攻擊！"},
+   風:{main:"🌪️",sparks:["💨","🍃","🌪️","✨"],label:"🌪️ 普通攻擊！"},
+   暗:{main:"🌑",sparks:["🌑","🖤","✨","🌑"],label:"🌑 普通攻擊！"},
+   光:{main:"✨",sparks:["✨","⭐","💫","✨"],label:"✨ 普通攻擊！"},
+   龍:{main:"🐉",sparks:["🔥","💥","✨","🐉"],label:"🐉 普通攻擊！"},
+   無:{main:"💥",sparks:["💥","✨","💨","💥"],label:"⭐ 普通攻擊！"}
+ };
+ const fx=effects[el]||effects.無;
+ layer.innerHTML=`<div class="normalAttackFlash">${fx.main}</div><div class="normalSlash"></div><div class="normalAttackLabel">${fx.label}</div>`;
+ fx.sparks.forEach((spText,i)=>{
+   const sp=document.createElement("div");
+   sp.className="normalBurst";
+   sp.textContent=spText;
+   sp.style.left=(44+Math.random()*12)+"%";
+   sp.style.top=(40+Math.random()*12)+"%";
+   sp.style.setProperty("--dx",(Math.random()*240-120)+"px");
+   sp.style.setProperty("--dy",(Math.random()*180-100)+"px");
+   sp.style.animationDelay=(i*0.035)+"s";
+   layer.appendChild(sp);
+ });
+ setTimeout(()=>layer.innerHTML="",700);
+}
+
+function useMove(index){
+ if(!battle)return;
+ const m=activeMon(),e=battle.enemy,st=getMoveState(m,index),mv=st.move;
+ if(!mv)return;
+ if(mv.isNormal) showNormalAttackEffect(mv,m);
+ else showAttackEffect(mv);
+ if(!mv.isNormal && st.remaining<=0){battle.log=`「${mv.name}」已經沒有使用次數了！`;renderBattle();return}
+ if(!mv.isNormal) battle.pp[m.id][index]--;
+ const crit=Math.random()<0.1;
+ const targetElement=getTargetElement(e);
+ const multiplier=getTypeMultiplier(mv.element,targetElement);
+ let dmg=Math.max(2,Math.floor(((m.atk+m.lv*2)*mv.power-e.def+Math.random()*6)*multiplier));
+ if(crit)dmg=Math.floor(dmg*1.5);
+ e.hp=Math.max(0,e.hp-dmg);
+ let effect="";
+ if(multiplier>1)effect=" 🔥 屬性克制！傷害提升！";
+ else if(multiplier<1)effect=" 🛡️ 屬性抵抗！傷害降低。";
+ else if(mv.element==="無")effect=" ⭐ 無屬性攻擊！";
+ battle.log=`⚔ ${m.name} 使用「${mv.name}」！造成 ${dmg} 傷害${effect}${crit?" 💥 暴擊！":""}`;
+ if(e.hp<=0){winBattle();return}
+ enemyTurn();
+}
+
+function attack(){useMove(0);return} function oldAttack(){let m=activeMon(),e=battle.enemy;let dmg=Math.max(2,m.atk+m.lv*2-e.def+Math.floor(Math.random()*6));e.hp-=dmg;battle.log=`${m.name} 發動攻擊，造成 ${dmg} 傷害！`;if(e.hp<=0){winBattle();return}enemyTurn()}
+function skill(){useMove(1);return} function oldSkill(){let m=activeMon(),e=battle.enemy;let dmg=Math.max(5,m.atk*2+m.lv*2-e.def+Math.floor(Math.random()*8));e.hp-=dmg;battle.log=`✨ ${m.name} 使用強力技能！造成 ${dmg} 傷害！`;if(e.hp<=0){winBattle();return}enemyTurn()}
+function enemyTurn(){
+  if(!battle||battle.ended)return;
+  let m=activeMon(),e=battle.enemy;
+  if(!m||m.hp<=0){
+    const next=state.party.findIndex(x=>x.hp>0);
+    if(next>=0){battle.active=next;m=activeMon();}
+    else{
+      battle.ended=true;
+      battle.log="所有御獸都倒下了……回到村莊並恢復體力。";
+      render();renderBattle();
+      setTimeout(()=>{if(battle){restAtVillage();closeBattle()}},900);
+      return;
+    }
+  }
+  let dmg=Math.max(2,e.atk+Math.floor(Math.random()*6)-Math.floor(m.def/2));
+  m.hp=Math.max(0,m.hp-dmg);
+  battle.log+=` ${e.name} 反擊，${m.name} 受到 ${dmg} 傷害。`;
+  if(m.hp<=0){
+    const next=state.party.findIndex(x=>x.hp>0);
+    if(next>=0){battle.active=next;battle.log+=` ${activeMon().name} 自動上場！`;}
+    else{
+      battle.ended=true;
+      battle.log="所有御獸都倒下了……回到村莊並恢復體力。";
+      render();renderBattle();
+      setTimeout(()=>{if(battle){restAtVillage();closeBattle()}},900);
+      return;
+    }
+  }
+  render();renderBattle();
+}
+function switchMon(){
+  if(!battle||battle.ended)return;
+  let n=state.party.findIndex((m,i)=>i!==battle.active&&m.hp>0);
+  if(n<0){battle.log="沒有其他可出戰御獸。";renderBattle();return}
+  battle.active=n;
+  battle.log=`換上 ${activeMon().name}！`;
+  enemyTurn();
+}
+function capture(){
+ if(!battle){return}
+ state.items=state.items||{captureBall:5,potion:3,superPotion:1,revive:1};
+
+ // Boss 現在可以被捕捉：HP 越低，成功率越高。
+ const e=battle.enemy;
+ if((state.items.captureBall||0)<=0){
+   battle.log="🔮 靈獸球已用完！請到商店購買。";
+   renderBattle();
+   return;
+ }
+
+ const hpRate=e.hp/e.hpMax;
+ let chance=0.30;
+ if(hpRate<0.50) chance+=0.25;
+ if(hpRate<0.20) chance+=0.20;
+ if(battle.isBoss){
+   // Boss 比一般御獸更難捕捉，但低血量時仍有機會收服。
+   chance=0.10;
+   if(hpRate<0.50) chance+=0.20;
+   if(hpRate<0.20) chance+=0.35;
+   chance=Math.min(0.65,chance);
+ }else{
+   chance=Math.min(0.90,chance);
+ }
+
+ state.items.captureBall--;
+
+ if(Math.random()<chance){
+   // 不再用 cloneMon()，直接保存戰鬥中的完整個體資料，避免 Boss 屬性遺失。
+   const c={...e,uid:makeUID(),hp:e.hpMax,xp:0};
+   if(battle.isBoss){
+     c.isBoss=true;
+     c.bossTitle="森林守護王";
+     state.flags.boss=true;
+     
+     state.player.gold+=100;
+   }
+
+   state.caught=[...new Set([...state.caught,c.id])];
+   state.collection=state.collection||[];
+   state.collection.push({...c});
+
+   let joined=false;
+   if(state.party.length<3){
+     state.party.push(c);
+     joined=true;
+   }
+
+   if(battle.isBoss){
+     battle.log=`👑🎉 Boss 捕捉成功！${c.name} 已成為你的傳說御獸！${joined?"加入御獸隊伍":"已收入御獸個體倉庫"}！`;
+   }else{
+     battle.log=`🎉 捕捉成功！${c.name} 加入${joined?"御獸隊伍":"御獸圖鑑"}！`;
+     state.player.gold+=10;
+   }
+
+   syncCollection();
+   render();
+   renderBattle();
+
+   const caughtBoss=battle.isBoss;
+   setTimeout(()=>{
+     closeBattle();
+     say(caughtBoss?"👑 Boss 收服成功":"🎉 捕捉成功",caughtBoss?`${c.name} 已成為你的傳說御獸！`:`${c.name} 已經成為你的御獸！`);
+   },1000);
+ }else{
+   if(battle.isBoss){
+     battle.log=`🔮👑 靈獸球猛烈晃動……${e.name} 掙脫了！Boss 發出怒吼！`;
+   }else{
+     battle.log=`🔮 靈獸球搖晃了一下……${e.name} 掙脫了！`;
+   }
+   renderBattle();
+
+   setTimeout(()=>{
+     if(battle) enemyTurn();
+   },500);
+ }
+}
+
+function winBattle(){let m=activeMon(),e=battle.enemy;if(battle.isBoss){state.flags.boss=true;state.player.gold+=100;battle.log="🏆 森林守護王被擊敗！Boss 擊敗成功！";renderBattle();setTimeout(()=>closeBattle(),1400);return}
+let xp=30+e.lv*8;
+ m.xp=(m.xp||0)+xp;
+ state.player.xp+=15;
+ state.player.gold+=15;
+ let playerLevelUp=false;
+ while(state.player.xp>=100){state.player.xp-=100;state.player.lv++;playerLevelUp=true;}
+ if(m.xp>=100){
+   m.xp-=100;m.lv++;m.hpMax+=5;m.hp=m.hpMax;m.atk+=2;m.def+=1;
+   battle.log=`🎉 ${m.name} 升級到 Lv.${m.lv}！`;
+   if(m.lv>=m.evoLv&&m.name.indexOf(m.evo)<0)setTimeout(()=>evolve(m),500);
+ }else battle.log=`勝利！${m.name} 獲得 ${xp} EXP。`;
+ if(playerLevelUp)battle.log+=` 🧑 御獸師升級到 Lv.${state.player.lv}！`;
+ syncCollection();
+ render();renderBattle();setTimeout(closeBattle,1200)}
+function evolve(m){
+  if(!m||!m.evo)return false;
+  if(m.lv<(m.evoLv||10)){say("尚未進化",`${m.name} 需要達到 Lv.${m.evoLv||10} 才能進化。`);return false;}
+  if(m.name===m.evo){say("已完成進化",`${m.name} 已經是進化形態。`);return false;}
+  const oldName=m.name;
+  m.name=m.evo;
+  m.hpMax+=15;
+  m.hp=m.hpMax;
+  m.atk+=5;
+  m.def+=3;
+  syncCollection();
+  render();
+  say("✨ 進化成功！",`${oldName} → ${m.name}！能力大幅提升。`);
+  return true;
+}
+
+function openMonPanel(index){
+  if(!state)return;
+  const m=state.party[index];
+  if(!m)return;
+  const modal=document.getElementById("featureModal"),box=document.getElementById("featureBox");
+  const candy=state.items?.expCandy||0;
+  const need=Math.max(0,100-(m.xp||0));
+  box.innerHTML=`<h2>🐾 ${m.name} 升級面板 <button style="float:right" onclick="closeFeature()">✕</button></h2>
+  <div style="text-align:center;font-size:58px;margin:8px">${m.icon}</div>
+  <h3 style="text-align:center">Lv.${m.lv}</h3>
+  <p>❤️ HP：${Math.ceil(m.hp)}/${m.hpMax}</p>
+  <p>⚔️ 攻擊：${m.atk}　🛡️ 防禦：${m.def}</p>
+  <p>✨ 經驗值：${m.xp||0}/100　還需要 ${need} EXP</p>
+  <hr>
+  <div class="shop-item">
+    <h3>🍬 經驗糖果</h3>
+    <p>餵給御獸後，立即提升 <b>1 個等級</b>。</p>
+    <p class="owned">目前持有：${candy}</p>
+    <button ${candy<=0?'disabled':''} onclick="feedExpCandy(${index})">🍬 餵食經驗糖果</button>
+  </div>
+  <p class="small">提示：達到進化等級後，可以使用右側「✨ 進化」進行進化。</p>`;
+  modal.classList.add("show");
+}
+function feedExpCandy(index){
+  if(!state)return;
+  const m=state.party[index];
+  if(!m)return;
+  if((state.items?.expCandy||0)<=0){say("🍬 糖果不足","目前沒有經驗糖果。");return;}
+  state.items.expCandy--;
+  const oldLv=m.lv;
+  m.lv++;
+  m.xp=0;
+  m.hpMax+=5;
+  m.hp=m.hpMax;
+  m.atk+=2;
+  m.def+=1;
+  syncCollection();
+  render();
+  openMonPanel(index);
+  say("🍬 經驗糖果使用成功！",`${m.name} Lv.${oldLv} → Lv.${m.lv}！`);
+}
+
+function evolveMenu(){
+  if(!state)return;
+  const modal=document.getElementById("featureModal");
+  const box=document.getElementById("featureBox");
+  if(!modal||!box)return;
+  const eligible=state.party.filter(m=>m && m.evo && m.lv>=(m.evoLv||10) && m.name!==m.evo);
+  if(!eligible.length){
+    const next=state.party.filter(m=>m && m.evo && m.name!==m.evo).map(m=>`${m.name} Lv.${m.lv}/${m.evoLv||10}`).join("、");
+    say("✨ 進化",next?`目前還沒有達到進化等級：${next}`:"目前隊伍沒有可以進化的御獸。");
+    return;
+  }
+  box.innerHTML=`<h2>✨ 御獸進化 <button style="float:right" onclick="closeFeature()">✕</button></h2>
+    <p>達到進化等級即可手動進化。一般御獸為 <b>Lv.10</b>，小源為 <b>Lv.12</b>。</p>
+    <div class="shop-grid">${eligible.map((m)=>{
+      const idx=state.party.indexOf(m);
+      return `<div class="shop-item"><div style="font-size:42px">${m.icon}</div><b>${m.name}</b><br><span class="small">Lv.${m.lv}　→　${m.evo}</span><br><button onclick="evolvePartyIndex(${idx})">✨ 進化</button></div>`;
+    }).join("")}</div>`;
+  modal.classList.add("show");
+}
+
+function evolvePartyIndex(index){
+  const m=state.party[index];
+  if(!m)return;
+  if(evolve(m)){
+    closeFeature();
+  }
+}
+
+
+function openBag(){
+ let box=document.getElementById("featureBox"),modal=document.getElementById("featureModal");
+ state.items=state.items||{captureBall:5,potion:3,superPotion:1,revive:1};
+
+ normalizeCollection();
+ const allOwned=state.collection||[];
+
+ box.innerHTML=`<h2>🎒 御獸包包 <button style="float:right" onclick="closeFeature()">✕</button></h2>
+ <p>這裡可以更換出戰御獸。隊伍最多3隻，左側跟隨御獸會同步變更。</p>
+ <h3>🐾 目前隊伍</h3>
+ <div class="shop-grid">
+ ${state.party.map((m,i)=>`<div class="shop-item"><div style="font-size:32px">${m.icon}</div><b>位置 ${i+1}：${m.name}</b><br><span class="small">Lv.${m.lv}　HP ${Math.ceil(m.hp)}/${m.hpMax}</span><br><button onclick="removePartyMon(${i})">移出隊伍</button></div>`).join("")||'<div class="small">目前沒有御獸。</div>'}
+ </div>
+ <h3>📕 已捕捉御獸</h3>
+ <div class="shop-grid">
+ ${allOwned.map((m,i)=>`<div class="shop-item"><div style="font-size:30px">${m.icon}</div><b>${m.name}</b><br><span class="small">UID ${m.uid}　Lv.${m.lv}　${m.type}</span><br>${state.party.some(p=>p.uid===m.uid)?'<span class="owned">目前隊伍中</span>':`<button type="button" onclick='addPartyFromBag(${JSON.stringify(m.uid)})'>加入隊伍</button>`}</div>`).join("")}
+ </div>
+ <h3>🧰 道具</h3>
+ <div class="shop-grid">
+ <div class="shop-item">🔮 靈獸球<br><span class="owned">持有：${state.items.captureBall||0}</span></div>
+ <div class="shop-item">🧪 治療藥水<br><span class="owned">持有：${state.items.potion||0}</span></div>
+ <div class="shop-item">💊 高級藥水<br><span class="owned">持有：${state.items.superPotion||0}</span></div>
+ <div class="shop-item">💎 復活晶石<br><span class="owned">持有：${state.items.revive||0}</span></div>
+  <div class="shop-item">🍬 經驗糖果<br><span class="owned">持有：${state.items.expCandy||0}</span><br><span class="small">餵給御獸，提升1級</span></div>
+ </div>`;
+ modal.classList.add("show");
+}
+
+function removePartyMon(index){
+ if(state.party.length<=1){say("無法移除","至少要保留1隻御獸在隊伍中。");return}
+ syncCollection();
+ state.party.splice(index,1);
+ render();
+ openBag();
+ say("隊伍變更","已移出隊伍，跟隨御獸也同步更新。");
+}
+
+function addPartyFromBag(uid){
+  if(state.party.length>=3){say("隊伍已滿","最多只能攜帶3隻御獸。先移出一隻再加入新的御獸。");return}
+  if(state.party.some(p=>p.uid===uid)){say("已在隊伍","這隻御獸已經在隊伍中。");return}
+  const saved=(state.collection||[]).find(p=>p.uid===uid);
+  if(!saved){say("無法加入","找不到這隻御獸個體。");return}
+  const m={...saved};
+  m.hp=Math.min(m.hp??m.hpMax,m.hpMax);
+  state.party.push(m);
+  render();openBag();
+  say("加入隊伍",`${m.name} 已加入隊伍，左側跟隨御獸已更新。`);
+}
+function useBagPotion(key){
+ let m=state.party.find(x=>x.hp>0);
+ if(!m){say("無法使用","目前沒有可以治療的御獸。");return}
+ if((state.items[key]||0)<=0){say("道具不足","包包裡沒有這個道具。");return}
+ let amount=key==="potion"?30:70;
+ let before=m.hp;m.hp=Math.min(m.hpMax,m.hp+amount);state.items[key]--;
+ render();openBag();say("使用道具",`${m.name} HP ${Math.ceil(before)} → ${Math.ceil(m.hp)}`);
+}
+
+const shopItems=[
+ {key:"captureBall",icon:"🔮",name:"靈獸球",price:10,desc:"增加一次捕捉機會"},
+ {key:"potion",icon:"🧪",name:"治療藥水",price:15,desc:"戰鬥中恢復30 HP"},
+ {key:"superPotion",icon:"💊",name:"高級藥水",price:30,desc:"戰鬥中恢復70 HP"},
+ {key:"revive",icon:"💎",name:"復活晶石",price:50,desc:"戰鬥中復活倒下御獸並恢復50% HP"},
+ {key:"expCandy",icon:"🍬",name:"經驗糖果",price:30,desc:"餵給御獸，立即提升1個等級"}
+];
+function openShop(){
+ let box=document.getElementById("featureBox"),modal=document.getElementById("featureModal");
+ box.innerHTML=`<h2>🛒 星芽村道具商店 <button style="float:right" onclick="closeFeature()">✕</button></h2>
+ <p>目前金幣：💰 <b>${state.player.gold}</b></p>
+ <div class="shop-grid">${shopItems.map((x,i)=>`<div class="shop-item"><div style="font-size:30px">${x.icon}</div><b>${x.name}</b><br><span class="small">${x.desc}</span><br><span class="price">💰 ${x.price}</span>　<button onclick="buyItem(${i})">購買</button><br><span class="owned">持有：${state.items?.[x.key]||0}</span></div>`).join("")}</div>
+ <hr><p class="small">💡 戰鬥中「捕捉」會消耗靈獸球；藥水與復活晶石可在戰鬥介面使用。</p>`;
+ modal.classList.add("show");
+}
+function buyItem(i){
+ let x=shopItems[i];if(state.player.gold<x.price){say("金幣不足","再多探索森林、戰鬥賺取金幣吧。");return}
+ state.player.gold-=x.price;state.items[x.key]=(state.items[x.key]||0)+1;render();openShop();
+}
+
+function openHelp(){
+ const box=document.getElementById("featureBox"),modal=document.getElementById("featureModal");
+ box.innerHTML=`<h2>❓ 遊戲說明 <button style="float:right" onclick="closeFeature()">✕</button></h2>
+
+ <div class="helpSection">
+ <h3>🎮 操作方式</h3>
+ <p>🖥️ <b>電腦：</b>使用 WASD 或方向鍵移動玩家。</p>
+ <p>📱 <b>手機：</b>使用畫面上的方向控制移動。</p>
+ <p>👣 靠近 🛒 商店、🏠 村莊或 👑 Boss 城堡入口後，按「互動／E」進行操作。</p>
+ <p>⚔️ 遇到野生御獸後會進入戰鬥。</p>
+ </div>
+
+ <div class="helpSection">
+ <h3>🎮 怎麼玩？</h3>
+ <p>① 操作玩家在地圖上探索森林與村莊。</p>
+ <p>② 遇到野生御獸後進入回合制戰鬥。</p>
+ <p>③ 點「⚔ 攻擊」選擇4個攻擊技能之一。</p>
+ <p>④ 使用「🎒 包包」中的🔮靈獸球捕捉御獸。</p>
+ <p>⑤ 「🐾 御獸」可以更換目前出戰御獸。</p>
+ <p>⑥ 主畫面的「🎒 包包」可以管理最多3隻隊伍，跟隨御獸會同步改變。</p>
+ <p>⑦ 御獸可以升級與進化，挑戰森林Boss。</p>
+ </div>
+
+ <div class="helpSection">
+ <h3>⚔ 戰鬥操作</h3>
+ <p><b>⚔ 攻擊</b>：每隻御獸固定4個攻擊技能。</p>
+ <p><b>🎒 包包</b>：使用道具，包含靈獸球。</p>
+ <p><b>🐾 御獸</b>：切換出戰御獸。</p>
+ <p><b>🏃 逃跑</b>：離開一般野生御獸戰鬥。</p>
+ <p>技能顯示「傷害: 數值」與「HP: 次數」。技能框的顏色代表攻擊類型。</p>
+ </div>
+
+ <div class="helpSection">
+ <h3>🎨 屬性克制</h3>
+ <p>🔴 <b>↑</b>＝你的技能克制敵人，傷害提高。</p>
+ <p>🟢 <b>↓</b>＝你的技能被敵人克制，傷害降低。</p>
+ <p>沒有箭頭＝一般效果。</p>
+ <div class="typeRow"><span class="typeColor" style="background:#368bd0"></span>水 ＞ 火</div>
+ <div class="typeRow"><span class="typeColor" style="background:#c94b4b"></span>火 ＞ 木</div>
+ <div class="typeRow"><span class="typeColor" style="background:#4da85f"></span>木 ＞ 水</div>
+ <div class="typeRow"><span class="typeColor" style="background:#d8bd3f"></span>雷 ＞ 水</div>
+ <div class="typeRow"><span class="typeColor" style="background:#67bfd8"></span>冰 ＞ 木</div>
+ <div class="typeRow"><span class="typeColor" style="background:#8a694d"></span>岩 ＞ 火</div>
+ <div class="typeRow"><span class="typeColor" style="background:#6f58a0"></span>暗 ＞ 光</div>
+ <p>⭐ 無屬性技能不受屬性克制影響。</p>
+ </div>
+
+ <div class="helpSection">
+ <h3>🗺️ 世界地圖</h3>
+ <p>按下主畫面的「🗺️ 地圖」按鈕，可以查看完整世界地圖與各地區位置。</p>
+ <p>❄️ 左上：雪緣　🏜️ 右上：沙漠　🌋 左下：火山　🌸 右下：花海</p>
+ <p>🌳 中央：翡翠叢林　🏘️ 中央：星芽村</p>
+ <p>👑 星芽村外側有大型「森林守護王・Boss 神殿」，中央大門是真正可進入的入口。</p>
+ </div>
+ <div class="helpSection">
+ <h3>🏘️ 星芽村</h3>
+ <p>星芽村是一座大型圓形城鎮，內有大型住宅、商店與中央御獸醫療中心。</p>
+ <p>🏥 走進中央醫療中心，可以免費治療並復活全部隊伍御獸。</p>
+ <p>🛒 大型商店可以購買靈獸球、治療道具、復活晶石與🍬 經驗糖果；商店位於Boss大道側邊。</p>
+ </div>
+ <div class="helpSection">
+ <h3>🍬 經驗糖果</h3>
+ <p>經驗糖果可以在星芽村商店購買。</p>
+ <p>點擊隊伍中的御獸，可以開啟升級面板。</p>
+ <p>餵食🍬 經驗糖果可以讓該御獸提升1級，並提升能力。</p>
+ <p>御獸達到Lv.10後，可以使用右側「✨ 進化」按鈕進行進化；特殊御獸依照自己的進化等級進化。</p>
+ </div>
+ <div class="helpSection">
+ <h3>👑 Boss 神殿</h3>
+ <p>地圖上可以直接看到大型 Boss 神殿，不需要尋找隱藏入口；從星芽村北側的一路前往即可。</p>
+ <p>靠近 Boss 神殿並按「互動／E」，即可挑戰森林守護王。</p>
+ <p>Boss 戰不能逃跑，但可以先削弱 Boss HP，再使用🔮 靈獸球嘗試捕捉。</p>
+ <p>Boss 捕捉成功後，可以加入隊伍或保存到御獸個體倉庫。</p>
+ </div>
+ <div class="helpSection">
+ <h3>🐾 跟隨御獸</h3>
+ <p>隊伍最多3隻御獸，可以進行戰鬥與隊伍管理。</p>
+ <p>地圖上只會有「第1隻御獸」跟隨玩家，第二、第三隻仍然保留在隊伍中。</p>
+ </div>
+ <div class="helpSection">
+ <h3>🐾 御獸系統</h3>
+ <p>每隻御獸都有自己的普通攻擊、攻擊、防禦、HP與4個專屬攻擊技能。</p>
+ <p>部分技能可以由不同御獸共用。</p>
+ <p>隊伍最多3隻御獸，地圖上只由第1隻御獸跟隨。</p>
+ </div>`;
+ modal.classList.add("show");
+}
+
+function closeFeature(){document.getElementById("featureModal").classList.remove("show")}
+
+function openBattleBag(){
+ let box=document.getElementById("featureBox"),modal=document.getElementById("featureModal");
+ state.items=state.items||{captureBall:5,potion:3,superPotion:1,revive:1};
+ box.innerHTML=`<h2>🎒 包包 <button style="float:right" onclick="closeFeature();renderBattle()">✕</button></h2>
+ <p>選擇道具後按「使用」。</p>
+ <div class="shop-grid">
+ <div class="shop-item"><div style="font-size:30px">🔮</div><b>靈獸球</b><br><span class="small">捕捉野生御獸（先削弱HP更容易成功）</span><br><span class="owned">持有：${state.items.captureBall||0}</span><br><button onclick="useItemFromBag('captureBall')">使用</button></div>
+ <div class="shop-item"><div style="font-size:30px">🧪</div><b>治療藥水</b><br><span class="small">恢復30 HP</span><br><span class="owned">持有：${state.items.potion||0}</span><br><button onclick="useItemFromBag('potion')">使用</button></div>
+ <div class="shop-item"><div style="font-size:30px">💊</div><b>高級藥水</b><br><span class="small">恢復70 HP</span><br><span class="owned">持有：${state.items.superPotion||0}</span><br><button onclick="useItemFromBag('superPotion')">使用</button></div>
+ <div class="shop-item"><div style="font-size:30px">💎</div><b>復活晶石</b><br><span class="small">復活倒下御獸，恢復50% HP</span><br><span class="owned">持有：${state.items.revive||0}</span><br><button onclick="useItemFromBag('revive')">使用</button></div>
+ </div>`;
+ modal.classList.add("show");
+}
+function useItemFromBag(key){
+ closeFeature();
+ if(key==="captureBall"){
+   capture();
+   return;
+ }
+ useItem(key);
+}
+function useItem(key){
+ let m=activeMon(); if(!m)return;
+ let n=key==="potion"?30:70;
+ if((state.items[key]||0)<=0){battle.log="沒有這個道具。";renderBattle();return}
+ if(key==="revive"){
+   if(m.hp>0){battle.log="只有倒下的御獸才能使用復活晶石。";renderBattle();return}
+   m.hp=Math.floor(m.hpMax*.5);
+ }else{
+   if(m.hp<=0){battle.log="倒下的御獸不能使用藥水。";renderBattle();return}
+   m.hp=Math.min(m.hpMax,m.hp+n);
+ }
+ state.items[key]--;battle.log=`使用 ${shopItems.find(x=>x.key===key).name}！`;enemyTurn();
+}
+
+function runBattle(){
+  if(!battle)return;
+  if(battle.isBoss){battle.log="Boss 戰不能逃跑！";renderBattle();return}
+  closeBattle();
+}
+function closeBattle(){
+  battle=null;
+  document.getElementById("battle").style.display="none";
+  spawnWilds();
+  render();
+}
+function closeDex(){document.getElementById("dex").style.display="none"}
+function openDex(){if(!state)return;let d=document.getElementById("dex");d.style.display="block";d.innerHTML=`<h2>📕 御獸圖鑑 <button style="float:right" onclick="closeDex()">✕</button></h2><p>已發現 ${state.caught.length}/10 種</p><div class="dexgrid">${mons.map(m=>{let got=state.caught.includes(m.id);let own=state.party.find(x=>x.id==m.id);return `<div class="dexitem ${got?'':'lock'}"><span style="font-size:35px">${got?m.icon:'❓'}</span> <b>${got?m.name:'未知御獸'}</b><br><small>${got?m.type+'　進化：'+m.evo:'尚未發現'}</small>${own?`<br>隊伍：Lv.${own.lv}`:''}</div>`}).join("")}</div>`}
+function syncCollection(){
+  normalizeCollection();
+  state.party.forEach(m=>{
+    const i=state.collection.findIndex(x=>x.uid===m.uid);
+    if(i>=0)state.collection[i]={...m};else state.collection.push({...m});
+  });
+}
+function saveGame(){
+  if(!state)return;
+  syncCollection();
+  state.savedAt=new Date().toLocaleString();
+  localStorage.setItem("beastEraSave",JSON.stringify(state));
+  say("💾 存檔完成","遊戲進度已保存到本機瀏覽器。");
+}
+function loadGame(){
+  let s=localStorage.getItem("beastEraSave");
+  if(!s){alert("目前沒有存檔。");return}
+  try{
+    state=JSON.parse(s);
+    if(!state.player||!Array.isArray(state.party))throw new Error("存檔格式錯誤");
+    state.items=Object.assign({captureBall:5,potion:3,superPotion:1,revive:1,expCandy:1},state.items||{});
+    state.caught=Array.isArray(state.caught)?state.caught:state.party.map(m=>m.id);
+    state.collection=Array.isArray(state.collection)?state.collection:state.party.map(m=>({...m}));
+    state.flags=state.flags||{boss:false};
+    state.version=state.version||9;
+    normalizeCollection();
+    enterGame();
+    say("💾 讀檔完成","歡迎回到靈獸森林！");
+  }catch(err){
+    console.error(err);
+    state=null;
+    alert("存檔損壞或格式不相容，請重新開始遊戲。");
+  }
+}
+function say(t,txt){document.getElementById("dialogTitle").textContent=t;document.getElementById("dialogText").textContent=txt;document.getElementById("dialog").classList.add("show");clearTimeout(window._dlg);window._dlg=setTimeout(()=>document.getElementById("dialog").classList.remove("show"),3500)}
+function showHow(){document.getElementById("how").classList.add("show")}function closeHow(){document.getElementById("how").classList.remove("show");if(!state)newGame()}
+</script>
+
+
+<script id="v35-castle-portal">
+(function(){
+  function castleGateAt(px,py){
+    const tx=Math.floor((px+15)/TILE), ty=Math.floor((py+17)/TILE);
+    return tx>=21 && tx<=25 && ty>=14 && ty<=17;
+  }
+  window.castleGateAt=castleGateAt;
+})();
+</script>
+</body>
+</html>
+<script>
+// 修正版：開始遊戲必須建立新遊戲狀態，才能生成三隻初始御獸與野生御獸。
+function startGame(){
+  if(typeof newGame==="function") newGame();
+}
+</script>
